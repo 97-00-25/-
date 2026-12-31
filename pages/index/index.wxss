@@ -1,0 +1,430 @@
+/* 首页 · 深色荧光 A 风格 */
+
+.intro-card {
+    padding: 44rpx 36rpx;
+    margin-bottom: var(--space-2, 28rpx);
+    background: var(--bg-card, #23262C);
+    border-radius: var(--radius-lg, 44rpx);
+    color: var(--text-primary, #F5F5F0);
+}
+
+.intro-kicker {
+    display: block;
+    font-size: 20rpx;
+    letter-spacing: 3rpx;
+    color: var(--accent, #C8FF36);
+}
+
+.intro-title {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 52rpx;
+    font-weight: 800;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.intro-desc {
+    display: block;
+    margin-top: 18rpx;
+    font-size: 24rpx;
+    line-height: 1.7;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.page-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 8rpx 4rpx 24rpx;
+}
+
+.page-title {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: var(--text-primary, #F5F5F0);
+    letter-spacing: 0.5rpx;
+}
+
+.page-date {
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.hero-card {
+    position: relative;
+    padding: 36rpx 36rpx 40rpx;
+    background: var(--bg-card, #23262C);
+    border-radius: var(--radius-lg, 44rpx);
+    color: var(--text-primary, #F5F5F0);
+    margin-bottom: var(--space-2, 28rpx);
+}
+
+.hero-badge {
+    position: absolute;
+    top: 32rpx;
+    right: 32rpx;
+    font-size: 22rpx;
+    font-weight: 700;
+    color: var(--accent, #C8FF36);
+    padding: 10rpx 22rpx;
+    background: var(--bg-subtle, #1C1E23);
+    border-radius: var(--radius-pill);
+}
+
+.hero-label {
+    display: block;
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.kcal-row {
+    margin-top: 20rpx;
+    display: flex;
+    align-items: baseline;
+}
+
+.kcal-num {
+    font-size: 136rpx;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -4rpx;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.kcal-unit {
+    font-size: 26rpx;
+    color: var(--text-secondary, #A0A5AA);
+    margin-left: 16rpx;
+}
+
+.bar-track {
+    margin-top: 28rpx;
+    height: 14rpx;
+    background: var(--bg-elevated, #2C3037);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--accent, #C8FF36);
+    border-radius: var(--radius-pill);
+    transition: width 0.25s ease;
+    color: var(--accent-ink, #121316);
+}
+
+.bar-over {
+    background: var(--danger, #FF5C5C);
+}
+
+.hero-tip {
+    display: block;
+    margin-top: 22rpx;
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.macro-row {
+    display: flex;
+    margin-bottom: var(--space-2, 28rpx);
+}
+
+.macro-item {
+    flex: 1;
+    min-width: 0;
+    padding: 26rpx 24rpx;
+    margin-right: 14rpx;
+    background: var(--bg-subtle, #1C1E23);
+    border-radius: 40rpx;
+    box-sizing: border-box;
+}
+
+.macro-item:last-child {
+    margin-right: 0;
+}
+
+.macro-label {
+    display: block;
+    font-size: 22rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.macro-value {
+    display: block;
+    margin-top: 14rpx;
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary, #F5F5F0);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.quick-row {
+    display: flex;
+    margin-bottom: var(--space-2, 28rpx);
+}
+
+.quick-btn {
+    flex: 1;
+    width: auto;
+    margin: 0 7rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26rpx;
+    font-weight: 700;
+    background: var(--bg-subtle, #1C1E23);
+    color: var(--text-primary, #F5F5F0);
+    border-radius: var(--radius-pill);
+}
+
+.quick-btn:nth-child(2) {
+    background: var(--accent, #C8FF36);
+    color: var(--accent-ink, #121316);
+}
+
+.quick-btn:active {
+    opacity: 0.9;
+}
+
+.quick-plus {
+    font-size: 30rpx;
+    font-weight: 600;
+    margin-right: 8rpx;
+    line-height: 1;
+}
+
+.workout-strip {
+    display: flex;
+    align-items: center;
+    padding: 26rpx 30rpx;
+    background: var(--bg-card, #23262C);
+}
+
+.strip-done {
+    background: var(--bg-card, #23262C);
+}
+
+.strip-main {
+    flex: 1;
+    min-width: 0;
+    margin-left: 22rpx;
+}
+
+.strip-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.strip-main .muted {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.strip-arrow {
+    font-size: 40rpx;
+    color: var(--text-secondary, #A0A5AA);
+    margin-left: 12rpx;
+}
+
+.hang-badge {
+    width: 68rpx;
+    height: 68rpx;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--accent, #C8FF36);
+    color: var(--accent-ink, #121316);
+    font-size: 30rpx;
+    font-weight: 800;
+    line-height: 68rpx;
+    text-align: center;
+    border: none;
+}
+
+.hang-badge-idle {
+    background: var(--bg-subtle, #1C1E23);
+    color: var(--text-secondary, #A0A5AA);
+    border: none;
+}
+
+.body-grid {
+    display: flex;
+    padding-top: 8rpx;
+}
+
+.body-item {
+    flex: 1;
+    min-width: 0;
+    padding-right: 12rpx;
+}
+
+.body-label {
+    display: block;
+    font-size: 22rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.body-line {
+    display: flex;
+    align-items: baseline;
+    margin-top: 12rpx;
+}
+
+.body-value {
+    font-size: 52rpx;
+    font-weight: 800;
+    color: var(--text-primary, #F5F5F0);
+    letter-spacing: -1rpx;
+}
+
+.body-unit {
+    font-size: 20rpx;
+    color: var(--text-secondary, #A0A5AA);
+    margin-left: 6rpx;
+}
+
+.body-item .body-tag {
+    margin-left: 8rpx;
+    padding: 2rpx 10rpx;
+    font-size: 18rpx;
+}
+
+.suggest-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 28rpx;
+    padding: 24rpx 26rpx;
+    background: var(--bg-subtle, #1C1E23);
+    border-radius: 40rpx;
+}
+
+.suggest-label {
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.suggest-value {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: var(--accent, #C8FF36);
+}
+
+.body-note {
+    display: block;
+    margin-top: 18rpx;
+    font-size: 21rpx;
+    line-height: 1.55;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.activity-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20rpx;
+    padding: 22rpx 24rpx;
+    border-radius: 40rpx;
+    background: var(--bg-subtle, #1C1E23);
+}
+
+.activity-label {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.activity-value {
+    font-size: 36rpx;
+    font-weight: 800;
+    color: var(--accent, #C8FF36);
+    margin-top: 6rpx;
+}
+
+.activity-sub {
+    font-size: 21rpx;
+    color: var(--text-secondary, #A0A5AA);
+    margin-top: 4rpx;
+}
+
+.activity-arrow {
+    font-size: 24rpx;
+    color: var(--accent, #C8FF36);
+    flex-shrink: 0;
+    margin-left: 16rpx;
+}
+
+.weight-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.weight-num {
+    font-size: 84rpx;
+    font-weight: 800;
+    color: var(--text-primary, #F5F5F0);
+    letter-spacing: -2rpx;
+}
+
+.weight-unit {
+    font-size: 26rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.weight-delta {
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+    background: var(--bg-subtle, #1C1E23);
+    padding: 8rpx 18rpx;
+    border-radius: var(--radius-pill);
+}
+
+.delta-down {
+    color: var(--accent, #C8FF36);
+    background: var(--bg-subtle, #1C1E23);
+}
+
+.delta-up {
+    color: var(--danger, #FF5C5C);
+    background: var(--danger-soft, rgba(255,92,92,0.14));
+}
+
+.meal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20rpx 0;
+    border-top: 1rpx solid var(--divider, rgba(160,165,170,0.14));
+}
+
+.meal-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.meal-name {
+    display: block;
+    font-size: 28rpx;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.meal-meta {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.meal-kcal {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--accent, #C8FF36);
+    margin-left: 16rpx;
+}

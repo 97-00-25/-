@@ -1,0 +1,77 @@
+<view class="page">
+    <view class="state-card" wx:if="{{authState === 'checking'}}">
+        <text class="state-title">正在加载</text>
+        <text class="state-description">请稍候，正在同步体重记录。</text>
+    </view>
+
+    <view wx:elif="{{authState === 'signed-out'}}">
+        <login-panel bind:signedin="onSignedIn" />
+    </view>
+
+    <view wx:else>
+        <view class="card">
+            <text class="section-title">记录体重</text>
+            <text class="field-label">体重 (kg)</text>
+            <input class="field" type="digit" placeholder="例如 82.5" value="{{weightInput}}" bindinput="onInput" data-key="weightInput" />
+            <text class="field-label">日期</text>
+            <input class="field" type="text" placeholder="YYYY-MM-DD" value="{{dateInput}}" bindinput="onInput" data-key="dateInput" />
+            <view class="two-col">
+                <view>
+                    <text class="field-label">体脂率 %（可选）</text>
+                    <input class="field" type="digit" placeholder="例如 26.5" value="{{bodyFatInput}}" bindinput="onInput" data-key="bodyFatInput" />
+                </view>
+                <view>
+                    <text class="field-label">备注（可选）</text>
+                    <input class="field" type="text" placeholder="晨起空腹" value="{{noteInput}}" bindinput="onInput" data-key="noteInput" />
+                </view>
+            </view>
+            <button class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="saveWeight">保存体重</button>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">当前与目标</text>
+                <text class="muted">目标 {{targetWeightText}} kg</text>
+            </view>
+            <view class="summary-row">
+                <view>
+                    <text class="big-num">{{latestWeightText}}</text>
+                    <text class="big-unit"> kg</text>
+                </view>
+                <text class="delta {{deltaClass}}">{{deltaText}}</text>
+            </view>
+            <text class="muted summary-tip">{{weightTip}}</text>
+        </view>
+
+        <view class="card" wx:if="{{bars.length > 0}}">
+            <text class="section-title">近期趋势</text>
+            <view class="chart">
+                <view wx:for="{{bars}}" wx:key="key" class="bar-col">
+                    <text class="bar-val" wx:if="{{item.isLatest}}">{{item.weightText}}</text>
+                    <view class="bar-wrap">
+                        <view class="bar {{item.isLatest ? 'bar-latest' : ''}}" style="height: {{item.heightPct}}%"></view>
+                    </view>
+                    <text class="bar-date">{{item.dateLabel}}</text>
+                </view>
+            </view>
+        </view>
+
+        <view class="card">
+            <text class="section-title">历史记录</text>
+            <view wx:if="{{records.length === 0}}" class="empty-line">
+                <text class="muted">还没有体重记录</text>
+            </view>
+            <view wx:for="{{records}}" wx:key="id" class="record-row">
+                <view>
+                    <text class="rec-date">{{item.log_date}}</text>
+                    <text class="rec-note" wx:if="{{item.note}}"> · {{item.note}}</text>
+                </view>
+                <view class="rec-right">
+                    <text class="rec-weight">{{item.weight_text}} kg</text>
+                    <text class="rec-fat" wx:if="{{item.fat_text}}">体脂 {{item.fat_text}}%</text>
+                    <text class="delete-btn" data-id="{{item.id}}" bindtap="onDelete">删除</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</view>

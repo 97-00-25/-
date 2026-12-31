@@ -1,0 +1,126 @@
+<view class="page">
+    <view class="state-card" wx:if="{{authState === 'checking'}}">
+        <text class="state-title">正在加载</text>
+        <text class="state-description">请稍候，正在汇总近 7 天数据。</text>
+    </view>
+
+    <view wx:elif="{{authState === 'signed-out'}}">
+        <login-panel bind:signedin="onSignedIn" />
+    </view>
+
+    <view wx:else>
+        <view class="card profile-card" wx:if="{{bmiText}}">
+            <view class="list-head">
+                <text class="section-title">身体数据</text>
+                <text class="link-btn" bindtap="onEditProfile">重新测算</text>
+            </view>
+            <view class="profile-grid">
+                <view class="profile-item">
+                    <text class="profile-label">BMI</text>
+                    <view class="profile-line">
+                        <text class="profile-value">{{bmiText}}</text>
+                        <text class="body-tag tag-{{bmiClass}}">{{bmiLabel}}</text>
+                    </view>
+                </view>
+                <view class="profile-item">
+                    <text class="profile-label">基础代谢 BMR</text>
+                    <view class="profile-line">
+                        <text class="profile-value">{{bmrText}}</text>
+                        <text class="profile-unit">kcal</text>
+                    </view>
+                </view>
+                <view class="profile-item">
+                    <text class="profile-label">今日总消耗</text>
+                    <view class="profile-line">
+                        <text class="profile-value">{{dailyBurnText}}</text>
+                        <text class="profile-unit">kcal</text>
+                    </view>
+                </view>
+                <view class="profile-item">
+                    <text class="profile-label">当日建议摄入</text>
+                    <view class="profile-line">
+                        <text class="profile-value">{{suggestedKcal}}</text>
+                        <text class="profile-unit">kcal</text>
+                    </view>
+                </view>
+            </view>
+            <text class="muted profile-meta">{{heightText}} cm · {{ageText}} 岁 · {{genderText}} · 身体数据仅计算基础代谢</text>
+            <text class="muted profile-meta">{{dailyBurnSummary}} · 活动消耗 {{dailyExerciseText}} kcal · 今日总消耗 = 基础代谢 + 当日训练 + 日常活动</text>
+        </view>
+
+        <view class="card" wx:else>
+            <text class="section-title">个人资料</text>
+            <text class="muted">填写身高、体重和年龄后可估算 BMI 与基础代谢，当日消耗按运动记录预估。</text>
+            <button class="primary-btn sheet-gap" bindtap="onEditProfile">填写个人资料</button>
+        </view>
+
+        <view class="card">
+            <text class="section-title">近 7 天概览</text>
+            <view class="metric-grid">
+                <view class="metric">
+                    <text class="metric-label">日均热量</text>
+                    <text class="metric-value">{{avgKcal}}</text>
+                    <text class="metric-unit">kcal</text>
+                </view>
+                <view class="metric">
+                    <text class="metric-label">日均蛋白质</text>
+                    <text class="metric-value">{{avgProtein}}</text>
+                    <text class="metric-unit">g</text>
+                </view>
+                <view class="metric">
+                    <text class="metric-label">记录天数</text>
+                    <text class="metric-value">{{activeDays}}</text>
+                    <text class="metric-unit">天</text>
+                </view>
+                <view class="metric">
+                    <text class="metric-label">体重变化</text>
+                    <text class="metric-value {{weightDeltaClass}}">{{weightDelta}}</text>
+                    <text class="metric-unit">kg</text>
+                </view>
+            </view>
+        </view>
+
+        <view class="card" wx:if="{{bars.length > 0}}">
+            <text class="section-title">每日热量</text>
+            <view class="chart">
+                <view wx:for="{{bars}}" wx:key="key" class="bar-col">
+                    <text class="bar-val">{{item.kcalText}}</text>
+                    <view class="bar-wrap">
+                        <view class="bar {{item.over ? 'bar-over' : ''}}" style="height: {{item.heightPct}}%"></view>
+                    </view>
+                    <text class="bar-date">{{item.dateLabel}}</text>
+                </view>
+            </view>
+            <text class="muted chart-note">绿色为达标，橙色表示超过目标 {{kcalTarget}} kcal</text>
+        </view>
+
+        <view class="card">
+            <text class="section-title">目标设置</text>
+            <text class="field-label">每日热量目标 (kcal)</text>
+            <input class="field" type="number" value="{{kcalTargetInput}}" bindinput="onInput" data-key="kcalTargetInput" />
+            <text class="link-btn" wx:if="{{suggestedKcal}}" bindtap="applySuggestedKcal">按今日消耗设为 {{suggestedKcal}} kcal</text>
+            <text class="field-label">每日蛋白质目标 (g)</text>
+            <input class="field" type="number" value="{{proteinTargetInput}}" bindinput="onInput" data-key="proteinTargetInput" />
+            <text class="field-label">目标体重 (kg)</text>
+            <input class="field" type="digit" value="{{targetWeightInput}}" bindinput="onInput" data-key="targetWeightInput" />
+            <button class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="saveTargets">保存目标</button>
+        </view>
+
+        <view class="card">
+            <text class="section-title">每日明细</text>
+            <view wx:for="{{days}}" wx:key="key" class="day-row">
+                <view>
+                    <text class="day-date">{{item.dateLabel}}</text>
+                    <text class="day-sub">蛋白 {{item.proteinText}} g{{item.weightText ? ' · 体重 ' + item.weightText + ' kg' : ''}}</text>
+                </view>
+                <text class="day-kcal {{item.over ? 'over' : ''}}">{{item.kcalText}} kcal</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="mask" wx:if="{{showProfileEdit}}">
+        <view class="setup-sheet">
+            <profile-setup mode="edit" initial="{{profileInitial}}" bind:done="onProfileDone" bind:cancel="onProfileCancel" />
+        </view>
+    </view>
+</view>

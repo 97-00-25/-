@@ -1,0 +1,393 @@
+<view class="page">
+    <view class="state-card" wx:if="{{authState === 'checking'}}">
+        <text class="state-title">正在加载</text>
+        <text class="state-description">请稍候，正在同步运动日历与器械库。</text>
+    </view>
+
+    <view wx:elif="{{authState === 'signed-out'}}">
+        <login-panel bind:signedin="onSignedIn" />
+    </view>
+
+    <view wx:else>
+        <view class="card calendar-card">
+            <view class="cal-head">
+                <text class="nav-arrow" bindtap="onMonthPrev">‹</text>
+                <text class="cal-title">{{calTitle}}</text>
+                <text class="nav-arrow" bindtap="onMonthNext">›</text>
+            </view>
+            <view class="cal-summary">
+                <text class="summary-item">本月训练 <text class="summary-num">{{monthWorkoutDays}}</text> 天</text>
+                <text class="summary-item">累计 <text class="summary-num">{{monthTotalMin}}</text> 分钟</text>
+                <text class="summary-item">约 <text class="summary-num">{{monthTotalKcal}}</text> kcal</text>
+            </view>
+            <view class="weekday-row">
+                <text wx:for="{{weekdays}}" wx:key="*this" class="weekday">{{item}}</text>
+            </view>
+            <view class="day-grid">
+                <view wx:for="{{days}}" wx:key="key" class="day-cell {{item.inMonth ? '' : 'day-empty'}} {{item.isToday ? 'day-today' : ''}} {{item.isSelected ? 'day-selected' : ''}}" data-date="{{item.date}}" bindtap="onDayTap">
+                    <text wx:if="{{item.inMonth}}" class="day-num">{{item.day}}</text>
+                    <view wx:if="{{item.worked}}" class="hang-badge"><text>夯</text></view>
+                </view>
+            </view>
+            <view class="cal-foot">
+                <view class="legend">
+                    <view class="hang-badge legend-badge"><text>夯</text></view>
+                    <text class="muted">当天有运动打卡</text>
+                </view>
+                <text class="link-btn" bindtap="onTodayTap">回到今天</text>
+            </view>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">训练部位 · {{selectedLabel}}</text>
+                <text class="muted">{{bodyLegend.length > 0 ? '已高亮 ' + bodyLegend.length + ' 个部位' : '待打卡'}}</text>
+            </view>
+            <view class="body-tabs">
+                <view class="body-tab {{bodyView === 'front' ? 'body-tab-active' : ''}}" data-view="front" bindtap="onBodyViewTap">正面</view>
+                <view class="body-tab {{bodyView === 'back' ? 'body-tab-active' : ''}}" data-view="back" bindtap="onBodyViewTap">背面</view>
+            </view>
+            <view class="body-wrap">
+                <view class="body-canvas">
+                    <image class="body-img body-img-{{bodyView}}" src="/assets/body/base.png" mode="scaleToFill" />
+                    <image wx:for="{{bodyOverlays}}" wx:key="*this" class="body-img body-img-{{bodyView}}" src="{{item}}" mode="scaleToFill" />
+                </view>
+            </view>
+            <view class="body-legend" wx:if="{{bodyLegend.length > 0}}">
+                <text wx:for="{{bodyLegend}}" wx:key="key" class="muscle-chip muscle-lv{{item.level}}">{{item.label}} · {{item.levelLabel}}</text>
+            </view>
+            <text class="muted body-tip" wx:else>记录力量训练后，这里会按负荷显示浅红→正红→深红</text>
+            <view class="intensity-scale">
+                <text class="scale-dot lv1"></text><text>浅红 轻度</text>
+                <text class="scale-arrow">›</text>
+                <text class="scale-dot lv2"></text><text>正红 中等</text>
+                <text class="scale-arrow">›</text>
+                <text class="scale-dot lv3"></text><text>深红 高负荷</text>
+            </view>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">{{selectedLabel}} 运动记录</text>
+                <text class="muted">{{selectedWorkouts.length}} 条</text>
+            </view>
+            <view wx:if="{{selectedWorkouts.length === 0}}" class="empty-line">
+                <text class="muted">这天还没打卡，点下方按钮记一笔</text>
+            </view>
+            <view wx:for="{{selectedWorkouts}}" wx:key="id" class="workout-row" data-id="{{item.id}}" bindtap="onEditWorkout">
+                <image wx:if="{{item.icon}}" class="equip-icon-sm" src="{{item.icon}}" mode="aspectFit" />
+                <view class="workout-main">
+                    <text class="workout-name">{{item.equipment_text}}</text>
+                    <text class="workout-meta">{{item.duration_min}} 分钟 · 约 {{item.kcal}} kcal{{item.note ? ' · ' + item.note : ''}}</text>
+                    <text wx:if="{{item.has_strength}}" class="workout-sets">{{item.sets_text}}</text>
+                    <text wx:if="{{item.volume_text}}" class="workout-volume">{{item.volume_text}}</text>
+                </view>
+                <view class="row-actions">
+                    <text class="edit-btn">编辑 ›</text>
+                    <text class="delete-btn" data-id="{{item.id}}" catchtap="onDeleteWorkout">删除</text>
+                </view>
+            </view>
+            <button class="primary-btn sheet-gap" bindtap="openLog">+ 记录每日运动</button>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">AI 日常活动换算</text>
+                <text class="muted">{{todayActivityKcal > 0 ? todayActivityKcal + ' kcal' : '洗车 / 家务 / 通勤'}}</text>
+            </view>
+            <text class="muted activity-tip">输入活动与时长，AI 按净消耗换算热量并计入今日活动消耗（不打「夯」）</text>
+            <view wx:if="{{todayActivities.length > 0}}" class="activity-list">
+                <view wx:for="{{todayActivities}}" wx:key="id" class="activity-row">
+                    <view class="activity-main">
+                        <text class="activity-name">{{item.name}}</text>
+                        <text class="muted activity-meta">{{item.minutes}} 分钟 · MET {{item.met}} · {{item.intensityLabel}}</text>
+                    </view>
+                    <text class="activity-kcal">{{item.kcal}} kcal</text>
+                    <text class="delete-btn" data-id="{{item.id}}" catchtap="onDeleteActivity">删除</text>
+                </view>
+            </view>
+            <button class="primary-btn sheet-gap" bindtap="openActivitySheet">+ AI 换算日常活动</button>
+        </view>
+
+        <view class="card index-entry" bindtap="openIndex">
+            <view class="index-entry-main">
+                <text class="section-title">器械库索引 · 共 {{equipmentTotal}} 项</text>
+                <text class="muted">含 AFTERWORK 曜练器械 · 按分类/部位/字母查找，也可拍照识别</text>
+            </view>
+            <view class="index-entry-actions">
+                <text class="link-btn">查看索引 ›</text>
+                <text class="camera-entry" catchtap="openEquipmentPhoto">拍照找器械 ›</text>
+            </view>
+        </view>
+    </view>
+
+    <view class="mask" wx:if="{{showLogSheet}}" bindtap="closeLog">
+        <view class="sheet sheet-tall sheet-log" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">{{logSheetTitle}}</text>
+                <text class="sheet-close" bindtap="closeLog">关闭</text>
+            </view>
+
+            <text class="field-label sheet-gap">运动日期</text>
+            <input class="field" type="text" value="{{logDate}}" placeholder="YYYY-MM-DD" bindinput="onLogDateInput" />
+
+            <view class="sub-head sheet-gap">
+                <text class="section-title">训练部位提示</text>
+                <text class="muted">点击部位可筛选器械</text>
+            </view>
+            <view class="body-tabs">
+                <view class="body-tab {{bodyView === 'front' ? 'body-tab-active' : ''}}" data-view="front" bindtap="onBodyViewTap">正面</view>
+                <view class="body-tab {{bodyView === 'back' ? 'body-tab-active' : ''}}" data-view="back" bindtap="onBodyViewTap">背面</view>
+            </view>
+            <view class="body-wrap body-wrap-sm">
+                <view class="body-canvas">
+                    <image class="body-img body-img-{{bodyView}}" src="/assets/body/base.png" mode="scaleToFill" />
+                    <image wx:for="{{sheetBodyOverlays}}" wx:key="*this" class="body-img body-img-{{bodyView}}" src="{{item}}" mode="scaleToFill" />
+                    <view wx:for="{{muscleHotspots}}" wx:key="key" class="body-hotspot {{activeMuscle === item.muscle ? 'body-hotspot-active' : ''}}" style="left:{{item.left}}%;top:{{item.top}}%;width:{{item.width}}%;height:{{item.height}}%" data-muscle="{{item.muscle}}" data-label="{{item.label}}" bindtap="onMuscleTap"></view>
+                </view>
+            </view>
+            <view class="body-legend" wx:if="{{sheetBodyLegend.length > 0}}">
+                <text wx:for="{{sheetBodyLegend}}" wx:key="key" class="muscle-chip muscle-lv{{item.level}}">{{item.label}} · {{item.levelLabel}}</text>
+            </view>
+            <view class="intensity-scale">
+                <text class="scale-dot lv1"></text><text>浅红</text>
+                <text class="scale-arrow">›</text>
+                <text class="scale-dot lv2"></text><text>正红</text>
+                <text class="scale-arrow">›</text>
+                <text class="scale-dot lv3"></text><text>深红 · 重量/组数/针对度越高越深</text>
+            </view>
+            <view class="filter-line" wx:if="{{activeMuscle}}">
+                <text class="muscle-chip muscle-chip-active">部位：{{activeMuscleLabel}} ×</text>
+                <text class="link-btn" bindtap="onClearMuscle">清除筛选</text>
+            </view>
+
+            <text class="field-label sheet-gap">力量训练 · 重量 kg × 次数（可添加多组）</text>
+            <view wx:if="{{strengthExercises.length > 0}}">
+                <view wx:for="{{strengthExercises}}" wx:key="name" class="strength-card">
+                    <view class="strength-head">
+                        <view class="strength-title">
+                            <image wx:if="{{item.icon}}" class="equip-icon-sm" src="{{item.icon}}" mode="aspectFit" />
+                            <view>
+                                <text class="equip-name">{{item.name}}</text>
+                                <text class="muted"> · {{item.sets.length}} 组</text>
+                            </view>
+                        </view>
+                        <text class="link-btn" data-name="{{item.name}}" bindtap="onRemoveStrength">移除</text>
+                    </view>
+                    <view class="set-head-row">
+                        <text class="set-col">组数</text>
+                        <text class="set-col">重量 (kg)</text>
+                        <text class="set-col">次数</text>
+                        <text class="set-col set-op">操作</text>
+                    </view>
+                    <view wx:for="{{item.sets}}" wx:for-item="set" wx:for-index="sindex" wx:key="key" class="set-row">
+                        <text class="set-col set-index">第 {{sindex + 1}} 组</text>
+                        <input class="set-input" type="digit" value="{{set.kg}}" placeholder="kg" data-ex="{{index}}" data-set="{{sindex}}" data-field="kg" bindinput="onSetInput" />
+                        <input class="set-input" type="number" value="{{set.reps}}" placeholder="次" data-ex="{{index}}" data-set="{{sindex}}" data-field="reps" bindinput="onSetInput" />
+                        <text class="set-del" data-ex="{{index}}" data-set="{{sindex}}" bindtap="onRemoveSet">×</text>
+                    </view>
+                    <view class="add-set-btn" data-ex="{{index}}" bindtap="onAddSet">+ 添加一组</view>
+                </view>
+            </view>
+            <text class="muted" wx:else>从下方选择「力量器械」或「自由重量」，即可按重量 × 次数记录</text>
+
+            <text class="field-label sheet-gap">其他运动 / 有氧（按时长）</text>
+            <view class="picked-row" wx:if="{{pickedCardio.length > 0}}">
+                <view wx:for="{{pickedCardio}}" wx:key="name" class="picked-chip" data-name="{{item.name}}" bindtap="onRemoveCardio">
+                    <image wx:if="{{item.icon}}" class="equip-icon-xs" src="{{item.icon}}" mode="aspectFit" />
+                    <text>{{item.name}} ×</text>
+                </view>
+            </view>
+            <text class="muted" wx:else>如爬楼机、跑步机、划船机等，可多选</text>
+
+            <view class="equip-search-row sheet-gap">
+                <input class="field equip-search-input" placeholder="搜索器械，如 保加利亚蹲 / 推胸 / 爬楼机" value="{{equipmentKeyword}}" bindinput="onEquipmentSearch" />
+                <button class="equip-camera-btn" catchtap="openEquipmentPhoto">拍照找器械</button>
+            </view>
+            <scroll-view class="chip-scroll" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{hotKeywords}}" wx:key="*this" class="chip {{equipmentKeyword === item ? 'chip-active' : ''}}" data-keyword="{{item}}" bindtap="onHotEquipmentSearch">{{item}}</view>
+                </view>
+            </scroll-view>
+            <scroll-view class="chip-scroll" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{equipmentCategories}}" wx:key="*this" class="chip {{activeCategory === item ? 'chip-active' : ''}}" data-category="{{item}}" bindtap="onCategoryTap">{{item}}</view>
+                </view>
+            </scroll-view>
+            <scroll-view class="equip-list" scroll-y="true">
+                <view wx:for="{{equipmentList}}" wx:key="id" class="equip-row" data-index="{{index}}" bindtap="onEquipmentTap">
+                    <image class="equip-icon {{item.picked ? 'equip-icon-picked' : ''}}" src="{{item.icon}}" mode="aspectFit" />
+                    <view class="equip-info">
+                        <text class="equip-name">{{item.name}}</text>
+                        <text class="muted">{{item.strength ? '力量 · 重量×次数' : item.category}} · MET {{item.met}}{{item.muscleText ? ' · ' + item.muscleText : ''}}</text>
+                    </view>
+                    <view class="equip-check {{item.picked ? 'check-on' : ''}}">
+                        <text wx:if="{{item.picked}}">✓</text>
+                    </view>
+                </view>
+            </scroll-view>
+
+            <view class="sub-head sheet-gap">
+                <text class="field-label">运动时长（分钟）</text>
+                <text wx:if="{{suggestedDuration > 0}}" class="link-btn" bindtap="onAutoDuration">按组数填 {{suggestedDuration}} 分钟</text>
+            </view>
+            <input class="field" type="number" value="{{durationMin}}" bindinput="onDurationInput" />
+            <view class="chip-row sheet-gap">
+                <view wx:for="{{durationOptions}}" wx:key="*this" class="chip {{durationMin === item ? 'chip-active' : ''}}" data-min="{{item}}" bindtap="onDurationTap">{{item}} 分钟</view>
+            </view>
+
+            <view class="estimate-line">
+                <text class="muted">按最近体重 {{weightKg}} kg 估算 · {{strengthSetCount}} 组 · 总容量 {{strengthVolumeText}} kg</text>
+                <text class="estimate-kcal">{{kcalEstimate}} kcal</text>
+            </view>
+            <input class="field" placeholder="备注（可选，如 爬楼机 30 分钟不扶扶手）" value="{{logNote}}" bindinput="onNoteInput" />
+            <button class="primary-btn sheet-gap sheet-save-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmLog">{{logSaveText}}</button>
+        </view>
+    </view>
+
+    <view class="mask" wx:if="{{showIndexSheet}}" bindtap="closeIndex">
+        <view class="sheet sheet-tall" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">器械库索引 · {{equipmentTotal}} 项</text>
+                <view class="index-head-actions">
+                    <text class="link-btn" catchtap="openEquipmentPhoto">拍照找器械</text>
+                    <text class="sheet-close" bindtap="closeIndex">关闭</text>
+                </view>
+            </view>
+            <input class="field sheet-gap" placeholder="搜索名称 / 别名 / 部位，如 保加利亚蹲、推胸、爬楼机" value="{{indexKeyword}}" bindinput="onIndexSearch" />
+            <scroll-view class="chip-scroll" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{hotKeywords}}" wx:key="*this" class="chip {{indexKeyword === item ? 'chip-active' : ''}}" data-keyword="{{item}}" bindtap="onHotKeywordTap">{{item}}</view>
+                </view>
+            </scroll-view>
+            <view class="chip-row sheet-gap">
+                <view wx:for="{{indexModes}}" wx:key="key" class="chip {{indexMode === item.key ? 'chip-active' : ''}}" data-mode="{{item.key}}" bindtap="onIndexModeTap">{{item.label}}</view>
+            </view>
+            <scroll-view class="index-scroll" scroll-y="true">
+                <view wx:if="{{indexGroups.length === 0}}" class="empty-line">
+                    <text class="muted">没有找到匹配的器械，试试更短的关键词或切换索引方式</text>
+                </view>
+                <view wx:for="{{indexGroups}}" wx:key="key" class="index-group">
+                    <view class="index-head">
+                        <text class="index-label">{{item.label}}</text>
+                        <text class="muted">{{item.count}} 项</text>
+                    </view>
+                    <view wx:for="{{item.items}}" wx:for-item="eq" wx:key="id" class="index-row" data-name="{{eq.name}}" bindtap="onIndexPick">
+                        <image class="equip-icon" src="{{eq.icon}}" mode="aspectFit" />
+                        <view class="equip-info">
+                            <text class="equip-name">{{eq.name}}</text>
+                            <text class="muted">{{eq.category}}{{eq.strength ? ' · 重量×次数' : ' · 按时长'}} · MET {{eq.met}}{{eq.muscleText ? ' · ' + eq.muscleText : ''}}</text>
+                        </view>
+                        <text class="index-go">›</text>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+    </view>
+
+    <!-- AI 日常活动换算 -->
+    <view class="mask" wx:if="{{showActivitySheet}}" bindtap="closeActivitySheet">
+        <view class="sheet sheet-tall sheet-activity" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">AI 活动热量换算</text>
+                <text class="sheet-close" bindtap="closeActivitySheet">关闭</text>
+            </view>
+            <text class="muted activity-tip">描述活动与时长，AI 按净消耗换算并计入今日总消耗（已扣除基础代谢，不重复计算）</text>
+
+            <textarea class="activity-textarea" placeholder="例如：洗车 2 小时、遛狗 30 分钟、搬东西上楼 1 小时" value="{{activityInput}}" bindinput="onActivityInput" maxlength="120" auto-height="true" />
+
+            <text class="field-label sheet-gap">常见场景，点一下填入</text>
+            <view class="activity-chips">
+                <text wx:for="{{activityPresets}}" wx:key="*this" class="activity-chip" data-text="{{item}}" bindtap="onActivityPreset">{{item}}</text>
+            </view>
+
+            <button class="primary-btn sheet-gap" loading="{{activityAnalyzing}}" disabled="{{activityAnalyzing}}" bindtap="onAnalyzeActivity">AI 换算热量</button>
+            <text class="muted activity-error" wx:if="{{activityError}}">{{activityError}}</text>
+
+            <view wx:if="{{activityResult}}" class="activity-result">
+                <text class="field-label">换算结果（可微调）</text>
+                <view class="result-head">
+                    <text class="result-name">{{activityResult.name}}</text>
+                    <text class="result-kcal">{{activityResult.kcal}} kcal</text>
+                </view>
+                <view class="result-row">
+                    <text class="result-label">时长</text>
+                    <input class="result-input" type="number" value="{{activityResult.minutes}}" data-field="minutes" bindinput="onActivityResultInput" />
+                    <text class="result-unit">分钟</text>
+                </view>
+                <view class="result-row">
+                    <text class="result-label">热量</text>
+                    <input class="result-input" type="number" value="{{activityResult.kcal}}" data-field="kcal" bindinput="onActivityResultInput" />
+                    <text class="result-unit">kcal</text>
+                </view>
+                <view class="result-row">
+                    <text class="result-label">强度</text>
+                    <text class="result-val">MET {{activityResult.met}} · {{activityResult.intensity}}</text>
+                </view>
+                <text class="muted result-note">{{activityResult.note}}</text>
+                <text class="muted result-source">{{activityResult.source === 'ai' ? 'AI 估算 · 置信度 ' + activityResult.confidence : '本地 MET 表估算（AI 暂不可用）'}}</text>
+                <button class="primary-btn sheet-gap" loading="{{activitySaving}}" disabled="{{activitySaving}}" bindtap="onSaveActivity">计入今日活动消耗</button>
+            </view>
+        </view>
+    </view>
+
+    <!-- 器械 AI 拍照识图 -->
+    <view class="mask" wx:if="{{showEquipPhotoSheet}}" bindtap="closeEquipmentPhoto">
+        <view class="sheet sheet-tall" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">拍照找器械</text>
+                <text class="sheet-close" bindtap="closeEquipmentPhoto">关闭</text>
+            </view>
+            <text class="muted equip-photo-tip">找不到器械名称时，拍下器械整体，AI 会从器械库匹配最接近的条目</text>
+
+            <image wx:if="{{equipPhotoPath}}" class="equip-photo-preview {{equipPhotoResult ? 'equip-photo-preview-sm' : ''}}" src="{{equipPhotoPath}}" mode="aspectFill" />
+
+            <view wx:if="{{equipAnalyzing}}" class="equip-photo-status">
+                <view class="photo-spinner"></view>
+                <text class="status-title">{{equipPhotoStage === 'compress' ? '正在压缩照片…' : 'AI 正在识别器械…'}}</text>
+                <text class="muted">尽量拍到整个器械与配重结构，识别更准</text>
+            </view>
+
+            <view wx:elif="{{equipPhotoError}}" class="equip-photo-status">
+                <text class="status-title">识别未完成</text>
+                <text class="equip-photo-error">{{equipPhotoError}}</text>
+                <button class="ghost-btn sheet-gap" bindtap="retryEquipmentPhoto">重新识别</button>
+                <button class="ghost-btn sheet-gap" bindtap="openEquipmentPhoto">重新拍照 / 选图</button>
+            </view>
+
+            <view wx:elif="{{equipPhotoResult}}">
+                <text class="muted photo-elapsed" wx:if="{{equipPhotoElapsedText}}">{{equipPhotoElapsedText}}</text>
+                <view class="equip-recog-card">
+                    <text class="equip-recog-title">AI 识别结果</text>
+                    <text class="equip-recog-name">{{equipPhotoResult.label || '未命名器械'}}</text>
+                    <text class="muted" wx:if="{{equipPhotoResult.brand}}">品牌：{{equipPhotoResult.brand}}</text>
+                    <text class="muted" wx:if="{{equipPhotoResult.features}}">外观：{{equipPhotoResult.features}}</text>
+                    <text class="muted" wx:if="{{equipPhotoResult.note}}">依据：{{equipPhotoResult.note}}</text>
+                </view>
+
+                <block wx:if="{{equipPhotoResult.candidates.length > 0}}">
+                    <text class="field-label sheet-gap">匹配到 {{equipPhotoResult.candidates.length}} 个器械，点选直接记入训练</text>
+                    <view wx:for="{{equipPhotoResult.candidates}}" wx:key="id" class="equip-cand" data-name="{{item.name}}" bindtap="onEquipCandidatePick">
+                        <image class="equip-icon" src="{{item.icon}}" mode="aspectFit" />
+                        <view class="equip-cand-main">
+                            <text class="equip-name">{{item.name}}</text>
+                            <text class="muted">{{item.strength ? '力量 · 重量×次数' : item.category}} · MET {{item.met}} · {{item.muscleText}}</text>
+                            <text class="muted equip-cand-reason" wx:if="{{item.matchReason}}">匹配：{{item.matchReason}}</text>
+                        </view>
+                        <text class="index-go">›</text>
+                    </view>
+                </block>
+                <view wx:else class="empty-line">
+                    <text class="muted">器械库中没有完全对应的条目，可按识别名称去索引里搜索</text>
+                </view>
+
+                <button class="ghost-btn sheet-gap" bindtap="onEquipSearchByLabel">按识别名称搜索索引</button>
+                <button class="ghost-btn sheet-gap" bindtap="openEquipmentPhoto">重新拍照 / 选图</button>
+            </view>
+        </view>
+    </view>
+</view>

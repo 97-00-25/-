@@ -1,0 +1,9 @@
+{
+  "name": "fitness-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@tencent-ai/workbuddy-analytics": "^0.1.4",
+    "@tencent-ai/workbuddy-cloud-sdk": "dev"
+  }
+}

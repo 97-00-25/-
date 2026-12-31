@@ -1,0 +1,55 @@
+.login {
+    padding: 36rpx 32rpx;
+    background: var(--bg-card, #23262C);
+    border-radius: var(--radius-lg, 28rpx);
+
+}
+
+.login-title {
+    display: block;
+    font-size: 34rpx;
+    font-weight: 700;
+    color: var(--text-primary, #F5F5F0);
+}
+
+.login-desc {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: var(--text-tertiary, #A0A5AA);
+}
+
+.login-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 32rpx 0 0;
+    padding: 0 28rpx;
+    text-align: center;
+    height: 88rpx;
+    line-height: 88rpx;
+    font-size: 30rpx;
+    font-weight: 800;
+    color: var(--accent-ink, #121316);
+    background: var(--accent, #C8FF36);
+    border-radius: var(--radius-pill, 999rpx);
+}
+
+.login-button::after {
+    border: none;
+}
+
+.login-tip {
+    display: block;
+    margin-top: 20rpx;
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.login-error {
+    display: block;
+    margin-top: 20rpx;
+    font-size: 24rpx;
+    color: var(--danger, #FF5C5C);
+}

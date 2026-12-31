@@ -1,0 +1,50 @@
+<view class="setup">
+    <text class="setup-title">个人信息统计</text>
+    <text class="setup-desc">填写身高、体重、年龄，自动计算 BMI 与基础代谢；每日消耗按当天记录的健身组数或时长预估。每位微信账号的数据独立保存。</text>
+
+    <text class="field-label">性别</text>
+    <view class="pill-row">
+        <view class="pill {{gender === 'male' ? 'pill-active' : ''}}" data-gender="male" bindtap="onGenderTap">男</view>
+        <view class="pill {{gender === 'female' ? 'pill-active' : ''}}" data-gender="female" bindtap="onGenderTap">女</view>
+    </view>
+
+    <text class="field-label">身高 (cm)</text>
+    <input class="field" type="digit" placeholder="例如 175" value="{{heightCm}}" data-key="heightCm" bindinput="onInput" />
+
+    <text class="field-label">当前体重 (kg)</text>
+    <input class="field" type="digit" placeholder="例如 82" value="{{weightKg}}" data-key="weightKg" bindinput="onInput" />
+
+    <text class="field-label">年龄 (岁)</text>
+    <input class="field" type="number" placeholder="例如 30" value="{{age}}" data-key="age" bindinput="onInput" />
+
+    <view class="result" wx:if="{{preview}}">
+        <text class="result-title">基础数据测算</text>
+        <view class="result-grid">
+            <view class="result-item">
+                <text class="result-label">BMI</text>
+                <text class="result-value">{{preview.bmi}}</text>
+                <text class="result-tag tag-{{preview.bmiClass}}">{{preview.bmiLabel}}</text>
+            </view>
+            <view class="result-item">
+                <text class="result-label">基础代谢 BMR</text>
+                <text class="result-value">{{preview.bmr}}</text>
+                <text class="result-unit">kcal/天</text>
+            </view>
+            <view class="result-item">
+                <text class="result-label">建议蛋白质</text>
+                <text class="result-value">{{preview.proteinTarget}}</text>
+                <text class="result-unit">g/天</text>
+            </view>
+            <view class="result-item">
+                <text class="result-label">参考目标体重</text>
+                <text class="result-value">{{preview.targetWeight}}</text>
+                <text class="result-unit">kg</text>
+            </view>
+        </view>
+        <text class="result-note">基础代谢按 Mifflin-St Jeor 公式计算，BMI 按中国标准（≥28 为肥胖）。不再设置日常活动量，当日消耗 = 基础代谢 + 当天运动预估消耗；热量目标可在「统计」页按当日消耗重设。</text>
+    </view>
+
+    <button class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="save">{{mode === 'edit' ? '保存测算结果' : '保存并开始记录'}}</button>
+    <button class="cancel-btn" wx:if="{{mode === 'edit'}}" bindtap="onCancel">取消</button>
+    <text class="setup-error" wx:if="{{error}}">{{error}}</text>
+</view>

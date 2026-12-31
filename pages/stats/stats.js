@@ -1,0 +1,248 @@
+const {
+    dateStr,
+    shiftDate,
+    round1,
+    bmiLabelOf,
+    restoreAuth,
+    loadSettings,
+    saveSettings,
+    listMealsSince,
+    listWeightsSince,
+    listWorkoutsSince,
+    listActivitiesByDate,
+} = require('../../utils/data');
+const { estimateDailyBurn } = require('../../utils/activity');
+const { setTabBarVisible } = require('../../utils/ui');
+
+Page({
+    data: {
+        authState: 'checking',
+        showProfileEdit: false,
+        profileInitial: {},
+        bmiText: '',
+        bmiLabel: '',
+        bmiClass: 'normal',
+        bmrText: '',
+        heightText: '',
+        ageText: '',
+        genderText: '',
+        dailyBurnText: '',
+        dailyExerciseText: '',
+        dailyBurnSummary: '',
+        suggestedKcal: 0,
+        avgKcal: 0,
+        avgProtein: 0,
+        activeDays: 0,
+        weightDelta: '--',
+        weightDeltaClass: '',
+        bars: [],
+        days: [],
+        kcalTarget: 2100,
+        kcalTargetInput: '2100',
+        proteinTargetInput: '110',
+        targetWeightInput: '75',
+        saving: false,
+    },
+
+    onShow() {
+        setTabBarVisible(this, true);
+        if (this.getTabBar) {
+            const bar = this.getTabBar();
+            if (bar) bar.setData({ selected: 4 });
+        }
+        this.load();
+    },
+
+    async load() {
+        const session = await restoreAuth(this);
+        if (!session) return;
+        const today = dateStr();
+        const startDate = shiftDate(today, -6);
+        const [mealsResult, weightsResult, settingsResult, workoutsResult, activitiesResult] = await Promise.all([
+            listMealsSince(startDate),
+            listWeightsSince(startDate),
+            loadSettings(),
+            listWorkoutsSince(today),
+            listActivitiesByDate(today),
+        ]);
+        if (mealsResult.error || weightsResult.error || settingsResult.error || workoutsResult.error || activitiesResult.error) {
+            wx.showToast({ title: '同步失败，请重试', icon: 'none' });
+            return;
+        }
+        const settings = settingsResult.data;
+        const kcalTarget = settings.daily_kcal_target;
+        const bmiInfo = bmiLabelOf(settings.bmi);
+        const latestWeight = weightsResult.data.length > 0 ? Number(weightsResult.data[0].weight_kg) : null;
+        const activities = activitiesResult.data || [];
+        let activityKcal = 0;
+        let activityMinutes = 0;
+        activities.forEach(function (row) {
+            activityKcal += Number(row.kcal || 0);
+            activityMinutes += Number(row.minutes || 0);
+        });
+        const burn = estimateDailyBurn(
+            workoutsResult.data,
+            settings.bmr,
+            settings.gender,
+            latestWeight,
+            today,
+            Math.round(activityKcal),
+            Math.round(activityMinutes)
+        );
+        const byDate = {};
+        mealsResult.data.forEach(function (row) {
+            const d = row.log_date;
+            if (!byDate[d]) byDate[d] = { kcal: 0, protein: 0, count: 0 };
+            byDate[d].kcal += Number(row.kcal || 0);
+            byDate[d].protein += Number(row.protein_g || 0);
+            byDate[d].count += 1;
+        });
+        const weightsByDate = {};
+        weightsResult.data.forEach(function (row) {
+            if (!weightsByDate[row.log_date]) weightsByDate[row.log_date] = Number(row.weight_kg);
+        });
+
+        const days = [];
+        let sumKcal = 0;
+        let sumProtein = 0;
+        let activeDays = 0;
+        let maxKcal = kcalTarget;
+        for (let i = 6; i >= 0; i--) {
+            const d = shiftDate(today, -i);
+            const entry = byDate[d] || { kcal: 0, protein: 0, count: 0 };
+            const kcal = Math.round(entry.kcal);
+            const protein = round1(entry.protein);
+            if (entry.count > 0) activeDays += 1;
+            sumKcal += kcal;
+            sumProtein += protein;
+            if (kcal > maxKcal) maxKcal = kcal;
+            const parts = d.split('-');
+            days.push({
+                key: d,
+                dateLabel: Number(parts[1]) + '/' + Number(parts[2]),
+                kcalText: String(kcal),
+                proteinText: String(protein),
+                weightText: weightsByDate[d] ? String(round1(weightsByDate[d])) : '',
+                over: kcal > kcalTarget,
+                heightPct: Math.max(4, Math.round(kcal / maxKcal * 100)),
+            });
+        }
+        const bars = days.slice().reverse();
+
+        let weightDelta = '--';
+        let weightDeltaClass = '';
+        if (weightsResult.data.length >= 2) {
+            const diff = round1(Number(weightsResult.data[0].weight_kg) - Number(weightsResult.data[weightsResult.data.length - 1].weight_kg));
+            weightDelta = (diff > 0 ? '+' : '') + diff;
+            weightDeltaClass = diff > 0 ? 'delta-up' : (diff < 0 ? 'delta-down' : '');
+        } else if (weightsResult.data.length === 1) {
+            weightDelta = '0.0';
+        }
+
+        this.setData({
+            bmiText: settings.bmi ? String(round1(settings.bmi)) : '',
+            bmiLabel: bmiInfo.label,
+            bmiClass: bmiInfo.bmiClass,
+            dailyBurnText: String(burn.totalBurn),
+            dailyExerciseText: String(burn.exerciseKcal),
+            bmrText: settings.bmr ? String(Math.round(settings.bmr)) : '',
+            heightText: settings.height_cm ? String(round1(settings.height_cm)) : '',
+            ageText: settings.age ? String(settings.age) : '',
+            genderText: settings.gender === 'female' ? '女' : '男',
+            dailyBurnSummary: burn.summary,
+            suggestedKcal: burn.suggestedKcal,
+            profileInitial: {
+                height_cm: settings.height_cm,
+                age: settings.age,
+                gender: settings.gender,
+                current_weight: weightsResult.data.length > 0 ? weightsResult.data[0].weight_kg : null,
+            },
+            avgKcal: activeDays > 0 ? Math.round(sumKcal / activeDays) : 0,
+            avgProtein: activeDays > 0 ? round1(sumProtein / activeDays) : 0,
+            activeDays: activeDays,
+            weightDelta: weightDelta,
+            weightDeltaClass: weightDeltaClass,
+            bars: bars,
+            days: days.slice().reverse(),
+            kcalTarget: kcalTarget,
+            kcalTargetInput: String(kcalTarget),
+            proteinTargetInput: String(settings.protein_target_g),
+            targetWeightInput: String(round1(settings.target_weight_kg)),
+        });
+    },
+
+    onInput(event) {
+        this.setData({ [event.currentTarget.dataset.key]: event.detail.value });
+    },
+
+    async saveTargets() {
+        if (this.data.saving) return;
+        const kcal = Number(this.data.kcalTargetInput);
+        const protein = Number(this.data.proteinTargetInput);
+        const weight = Number(this.data.targetWeightInput);
+        if (!Number.isFinite(kcal) || kcal < 800 || kcal > 6000) {
+            wx.showToast({ title: '热量目标应在 800–6000 kcal', icon: 'none' });
+            return;
+        }
+        if (!Number.isFinite(protein) || protein < 20 || protein > 300) {
+            wx.showToast({ title: '蛋白质目标应在 20–300 g', icon: 'none' });
+            return;
+        }
+        if (!Number.isFinite(weight) || weight < 30 || weight > 250) {
+            wx.showToast({ title: '目标体重应在 30–250 kg', icon: 'none' });
+            return;
+        }
+        this.setData({ saving: true });
+        const { error } = await saveSettings({
+            daily_kcal_target: Math.round(kcal),
+            protein_target_g: Math.round(protein),
+            target_weight_kg: round1(weight),
+        });
+        this.setData({ saving: false });
+        if (error) {
+            wx.showToast({ title: error.message || '保存失败', icon: 'none' });
+            return;
+        }
+        wx.showToast({ title: '目标已保存', icon: 'success' });
+        await this.load();
+    },
+
+    async applySuggestedKcal() {
+        const suggested = Number(this.data.suggestedKcal);
+        if (!Number.isFinite(suggested) || suggested <= 0 || this.data.saving) return;
+        this.setData({ saving: true, kcalTargetInput: String(suggested) });
+        const { error } = await saveSettings({
+            daily_kcal_target: suggested,
+            protein_target_g: Number(this.data.proteinTargetInput),
+            target_weight_kg: Number(this.data.targetWeightInput),
+        });
+        this.setData({ saving: false });
+        if (error) {
+            wx.showToast({ title: error.message || '保存失败', icon: 'none' });
+            return;
+        }
+        wx.showToast({ title: '已按今日消耗设为 ' + suggested + ' kcal', icon: 'success' });
+        await this.load();
+    },
+
+    onEditProfile() {
+        setTabBarVisible(this, false);
+        this.setData({ showProfileEdit: true });
+    },
+
+    async onProfileDone() {
+        setTabBarVisible(this, true);
+        this.setData({ showProfileEdit: false });
+        await this.load();
+    },
+
+    onProfileCancel() {
+        setTabBarVisible(this, true);
+        this.setData({ showProfileEdit: false });
+    },
+
+    async onSignedIn() {
+        await getApp().ensureSession();
+        await this.load();
+    },
+});

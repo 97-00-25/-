@@ -1,0 +1,32 @@
+{
+    "pages": [
+        "pages/index/index",
+        "pages/food/food",
+        "pages/workout/workout",
+        "pages/weight/weight",
+        "pages/stats/stats"
+    ],
+  "window": {
+    "navigationBarTitleText": "备赛2066",
+    "navigationBarBackgroundColor": "#121316",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#121316",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8a94a6",
+    "selectedColor": "#2f7d57",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "今日" },
+      { "pagePath": "pages/food/food", "text": "饮食" },
+      { "pagePath": "pages/workout/workout", "text": "运动" },
+      { "pagePath": "pages/weight/weight", "text": "体重" },
+      { "pagePath": "pages/stats/stats", "text": "统计" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

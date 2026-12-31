@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "今日概览",
+  "usingComponents": {
+    "login-panel": "../../components/login-panel/login-panel",
+    "profile-setup": "../../components/profile-setup/profile-setup"
+  }
+}

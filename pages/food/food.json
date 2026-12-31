@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "饮食记录",
+  "usingComponents": {
+    "login-panel": "../../components/login-panel/login-panel"
+  }
+}

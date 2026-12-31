@@ -1,0 +1,146 @@
+<view class="page">
+    <view class="state-card" wx:if="{{authState === 'checking'}}">
+        <text class="state-title">正在加载</text>
+        <text class="state-description">请稍候，正在同步你的记录。</text>
+    </view>
+
+    <view wx:elif="{{authState === 'signed-out'}}">
+        <view class="intro-card">
+            <text class="intro-kicker">FITNESS · 2066</text>
+            <text class="intro-title">备赛2066</text>
+            <text class="intro-desc">记录体重与每日饮食热量，内置罗森、巴比馒头、瑞幸、沙县常用餐品营养数据。</text>
+        </view>
+        <login-panel bind:signedin="onSignedIn" />
+    </view>
+
+    <view wx:elif="{{needProfile}}">
+        <profile-setup mode="required" bind:done="onProfileDone" />
+    </view>
+
+    <view wx:else>
+        <view class="page-head">
+            <text class="page-title">今日概览</text>
+            <text class="page-date">{{todayText}}</text>
+        </view>
+
+        <view class="hero-card">
+            <text class="hero-badge">目标 {{kcalTarget}} kcal</text>
+            <view class="hero-label">今日已摄入</view>
+            <view class="kcal-row">
+                <text class="kcal-num">{{totalKcal}}</text>
+                <text class="kcal-unit">/ {{kcalTarget}} kcal</text>
+            </view>
+            <view class="bar-track">
+                <view class="bar-fill {{kcalOver ? 'bar-over' : ''}}" style="width: {{kcalPct}}%"></view>
+            </view>
+            <text class="hero-tip">{{kcalTip}}</text>
+        </view>
+
+        <view class="macro-row">
+            <view class="macro-item">
+                <text class="macro-label">蛋白质</text>
+                <text class="macro-value">{{totalProtein}} / {{proteinTarget}} g</text>
+            </view>
+            <view class="macro-item">
+                <text class="macro-label">脂肪</text>
+                <text class="macro-value">{{totalFat}} g</text>
+            </view>
+            <view class="macro-item">
+                <text class="macro-label">碳水</text>
+                <text class="macro-value">{{totalCarbs}} g</text>
+            </view>
+        </view>
+
+        <view class="quick-row">
+            <button class="ghost-btn quick-btn" bindtap="goFood"><text class="quick-plus">+</text>记饮食</button>
+            <button class="ghost-btn quick-btn" bindtap="goWorkout"><text class="quick-plus">+</text>记运动</button>
+            <button class="ghost-btn quick-btn" bindtap="goWeight"><text class="quick-plus">+</text>记体重</button>
+        </view>
+
+        <view class="card workout-strip {{todayWorked ? 'strip-done' : ''}}" bindtap="goWorkout" hover-class="card-hover">
+            <view class="hang-badge" wx:if="{{todayWorked}}"><text>夯</text></view>
+            <view class="hang-badge hang-badge-idle" wx:else><text>夯</text></view>
+            <view class="strip-main">
+                <text class="strip-title">{{todayWorkoutText}}</text>
+                <text class="muted" wx:if="{{todayWorked}}">运动消耗约 {{todayWorkoutKcal}} kcal · 点此查看日历</text>
+                <text class="muted" wx:else>点此进入运动日历，选器械打卡</text>
+            </view>
+            <text class="strip-arrow">›</text>
+        </view>
+
+        <view class="card" wx:if="{{bmrText}}">
+            <view class="list-head">
+                <text class="section-title">身体与消耗</text>
+                <text class="section-caption">基础代谢 + 当日运动</text>
+            </view>
+            <view class="body-grid">
+                <view class="body-item">
+                    <text class="body-label">BMI</text>
+                    <view class="body-line">
+                        <text class="body-value">{{bmiText}}</text>
+                        <text class="body-tag tag-{{bmiClass}}">{{bmiLabel}}</text>
+                    </view>
+                </view>
+                <view class="body-item">
+                    <text class="body-label">基础代谢 BMR</text>
+                    <view class="body-line">
+                        <text class="body-value">{{bmrText}}</text>
+                        <text class="body-unit">kcal</text>
+                    </view>
+                </view>
+                <view class="body-item">
+                    <text class="body-label">今日总消耗</text>
+                    <view class="body-line">
+                        <text class="body-value">{{dailyBurnText}}</text>
+                        <text class="body-unit">kcal</text>
+                    </view>
+                </view>
+            </view>
+            <view class="suggest-bar">
+                <text class="suggest-label">当日建议摄入</text>
+                <text class="suggest-value">{{suggestedKcalText}} kcal</text>
+            </view>
+            <text class="muted body-note">{{dailyBurnSummary}} · 活动消耗 {{dailyExerciseText}} kcal{{todayActivityKcal > 0 ? '（含日常活动 ' + todayActivityKcal + ' kcal）' : ''}} · 今日总消耗 = 基础代谢 + 当日运动</text>
+            <view class="activity-row" wx:if="{{todayActivityKcal > 0}}" bindtap="goWorkout" hover-class="card-hover">
+                <view class="activity-left">
+                    <text class="activity-label">今日日常活动</text>
+                    <text class="activity-value">{{todayActivityKcal}} kcal</text>
+                    <text class="muted activity-sub">{{todayActivityText}} · 已计入今日总消耗</text>
+                </view>
+                <text class="activity-arrow">AI 换算 ›</text>
+            </view>
+        </view>
+
+        <view class="card" bindtap="goWeight" hover-class="card-hover">
+            <view class="list-head">
+                <text class="section-title">体重</text>
+                <text class="section-caption" wx:if="{{targetWeightText}}">目标 {{targetWeightText}} kg ›</text>
+            </view>
+            <view class="weight-row" wx:if="{{latestWeightText}}">
+                <view>
+                    <text class="weight-num">{{latestWeightText}}</text>
+                    <text class="weight-unit"> kg</text>
+                </view>
+                <text class="weight-delta {{deltaClass}}">{{deltaText}}</text>
+            </view>
+            <text class="muted" wx:else>还没有体重记录，去记一笔吧</text>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">今日饮食</text>
+                <text class="section-caption">{{mealCount}} 条 · 点「记饮食」添加 ›</text>
+            </view>
+            <view wx:if="{{todayMeals.length === 0}}" class="empty-line">
+                <text class="muted">今天还没记录饮食</text>
+            </view>
+            <view wx:for="{{todayMeals}}" wx:key="id" class="meal-row">
+                <view class="meal-main">
+                    <text class="meal-name">{{item.food_name}}</text>
+                    <text class="meal-meta">{{item.meal_label}} · {{item.brand}} · {{item.qty_text}}</text>
+                </view>
+                <text class="meal-kcal">{{item.kcal_text}} kcal</text>
+            </view>
+        </view>
+    </view>
+</view>

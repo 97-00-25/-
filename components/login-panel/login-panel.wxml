@@ -1,0 +1,14 @@
+<view class="login">
+    <text class="login-title">微信快捷登录</text>
+    <text class="login-desc">一键授权即可开始记录，无需填写邮箱或验证码。</text>
+
+    <button
+        class="login-button"
+        loading="{{loggingIn}}"
+        disabled="{{loggingIn}}"
+        bindtap="onWechatLogin"
+    >微信一键登录</button>
+
+    <text class="login-tip" wx:if="{{tip}}">{{tip}}</text>
+    <text class="login-error" wx:if="{{error}}">{{error}}</text>
+</view>

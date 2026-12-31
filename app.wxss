@@ -1,0 +1,256 @@
+/* Design Tokens：深色荧光 · A 风格（Keep 结构 + Nike Training Club 黑白荧光感） */
+page {
+    --accent: #C8FF36;
+    --accent-ink: #121316;
+    --bg-page: #121316;
+    --bg-card: #23262C;
+    --bg-subtle: #1C1E23;
+    --bg-elevated: #2C3037;
+    --text-primary: #F5F5F0;
+    --text-secondary: #A0A5AA;
+    --text-tertiary: #A0A5AA;
+    --text-inverse: #121316;
+    --divider: rgba(160, 165, 170, 0.14);
+    --border-color: transparent;
+    --border-strong: transparent;
+    --danger: #FF5C5C;
+    --danger-soft: rgba(255, 92, 92, 0.14);
+    --warning: #FF5C5C;
+    --warning-soft: rgba(255, 92, 92, 0.14);
+    --info: #A0A5AA;
+    --info-soft: #1C1E23;
+
+    /* 兼容旧变量引用，统一收敛到深色荧光语义 */
+    --brand-50: #1C1E23;
+    --brand-100: #23262C;
+    --brand-200: #2C3037;
+    --brand-500: #C8FF36;
+    --brand-600: #C8FF36;
+    --brand-700: #A8DC20;
+    --brand-gradient: #C8FF36;
+    --radius-sm: 20rpx;
+    --radius-md: 40rpx;
+    --radius-lg: 44rpx;
+    --radius-pill: 999rpx;
+    --shadow-card: none;
+    --shadow-float: none;
+
+    --space-1: 8rpx;
+    --space-2: 28rpx;
+    --space-3: 40rpx;
+    --space-4: 32rpx;
+    --space-5: 48rpx;
+    min-height: 100%;
+    background: var(--bg-page, #121316);
+    color: var(--text-primary, #F5F5F0);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+button {
+    box-sizing: border-box;
+    padding-left: 0;
+    padding-right: 0;
+    border-radius: var(--radius-md, 40rpx);
+    border: none;
+}
+
+button::after {
+    border: none;
+}
+
+input, textarea {
+    color: var(--text-primary, #F5F5F0);
+}
+
+.page {
+    padding: var(--space-2, 28rpx) var(--space-3) 190rpx;
+    box-sizing: border-box;
+}
+
+.card {
+    background: var(--bg-card, #23262C);
+    border-radius: var(--radius-lg, 44rpx);
+    padding: var(--space-4);
+    margin-bottom: var(--space-2, 28rpx);
+    border: none;
+
+}
+
+.card-hover {
+    opacity: 0.92;
+}
+
+.section-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 600;
+    letter-spacing: 0.3rpx;
+    color: var(--text-primary, #F5F5F0);
+    margin-bottom: 16rpx;
+}
+
+.section-caption {
+    font-size: 22rpx;
+    color: var(--text-secondary, #A0A5AA);
+    margin-bottom: 16rpx;
+}
+
+.list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.list-head .section-title,
+.list-head .section-caption {
+    margin-bottom: 14rpx;
+}
+
+.muted {
+    color: var(--text-secondary, #A0A5AA);
+    font-size: 24rpx;
+}
+
+.link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60rpx;
+    box-sizing: border-box;
+    font-size: 24rpx;
+    color: var(--accent, #C8FF36);
+    padding: 10rpx 20rpx;
+    background: var(--bg-subtle, #1C1E23);
+    border-radius: var(--radius-sm, 20rpx);
+    line-height: 1.3;
+}
+
+.body-tag {
+    display: inline-block;
+    margin-left: 12rpx;
+    padding: 4rpx 14rpx;
+    font-size: 20rpx;
+    border-radius: var(--radius-sm, 20rpx);
+    vertical-align: middle;
+}
+
+.tag-low {
+    color: var(--text-secondary, #A0A5AA);
+    background: var(--bg-subtle, #1C1E23);
+}
+
+.tag-normal {
+    color: var(--accent, #C8FF36);
+    background: var(--bg-subtle, #1C1E23);
+}
+
+.tag-over {
+    color: var(--danger, #FF5C5C);
+    background: var(--danger-soft, rgba(255,92,92,0.14));
+}
+
+.tag-obese {
+    color: var(--danger, #FF5C5C);
+    background: var(--danger-soft, rgba(255,92,92,0.14));
+}
+
+.primary-btn {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 28rpx;
+    text-align: center;
+    background: var(--accent, #C8FF36);
+    color: var(--accent-ink, #121316);
+    font-size: 28rpx;
+    font-weight: 700;
+    height: 88rpx;
+    line-height: 88rpx;
+    border-radius: var(--radius-pill);
+
+}
+
+.primary-btn::after {
+    border: none;
+}
+
+.primary-btn:active {
+    opacity: 0.88;
+}
+
+.ghost-btn {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 28rpx;
+    text-align: center;
+    background: var(--bg-subtle, #1C1E23);
+    color: var(--text-primary, #F5F5F0);
+    font-size: 26rpx;
+    font-weight: 600;
+    height: 80rpx;
+    line-height: 80rpx;
+    border-radius: var(--radius-pill);
+}
+
+.ghost-btn::after {
+    border: none;
+}
+
+.ghost-btn:active {
+    background: var(--bg-elevated, #2C3037);
+}
+
+.field {
+    height: 84rpx;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+    background: var(--bg-subtle, #1C1E23);
+    border: none;
+    border-radius: var(--radius-sm, 20rpx);
+    font-size: 28rpx;
+    color: var(--text-primary, #F5F5F0);
+    margin-bottom: 16rpx;
+}
+
+.field-label {
+    display: block;
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+    margin-bottom: 10rpx;
+}
+
+.state-card {
+    padding: 60rpx 32rpx;
+    text-align: center;
+    background: var(--bg-card, #23262C);
+    border-radius: var(--radius-lg, 44rpx);
+    border: none;
+
+}
+
+.state-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: var(--text-primary, #F5F5F0);
+    margin-top: 16rpx;
+}
+
+.state-description {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: var(--text-secondary, #A0A5AA);
+    line-height: 1.6;
+}
+
+.empty-line {
+    padding: 24rpx 0;
+    text-align: center;
+}

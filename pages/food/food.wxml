@@ -1,0 +1,414 @@
+<view class="page">
+    <view class="state-card" wx:if="{{authState === 'checking'}}">
+        <text class="state-title">正在加载</text>
+        <text class="state-description">请稍候，正在同步菜品库与记录。</text>
+    </view>
+
+    <view wx:elif="{{authState === 'signed-out'}}">
+        <login-panel bind:signedin="onSignedIn" />
+    </view>
+
+    <view wx:else>
+        <view class="action-bar">
+            <view class="action-btn action-photo" bindtap="openPhoto">
+                <image class="action-icon" src="/assets/brand/camera.png" mode="aspectFit" />
+                <view class="action-text">
+                    <text class="action-title">拍照估热量</text>
+                    <text class="action-sub">AI 识图预估</text>
+                </view>
+            </view>
+            <view class="action-btn action-import" bindtap="openImport">
+                <image class="action-icon" src="/assets/brand/import.png" mode="aspectFit" />
+                <view class="action-text">
+                    <text class="action-title">导入连锁店菜品</text>
+                    <text class="action-sub">批量导入 / 新增</text>
+                </view>
+            </view>
+        </view>
+
+        <view class="dish-hint-row">
+            <text class="muted">拍照菜品数</text>
+            <scroll-view class="chip-scroll" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{photoDishOptions}}" wx:key="value" class="chip {{photoDishHint === item.value ? 'chip-active' : ''}}" data-value="{{item.value}}" bindtap="onPhotoDishHint">{{item.label}}</view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">菜品库</text>
+                <text class="muted">{{foodCount}} 项 · 我的 {{customCount}} 项</text>
+            </view>
+            <input class="search" placeholder="搜索菜品，如 鸡腿饭 / 生椰拿铁" value="{{keyword}}" bindinput="onSearch" />
+            <scroll-view class="chip-scroll" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{brands}}" wx:key="name" class="chip brand-chip {{activeBrand === item.name ? 'chip-active' : ''}}" data-brand="{{item.name}}" bindtap="onBrandTap">
+                        <image wx:if="{{item.name !== '全部'}}" class="chip-icon" src="{{item.icon}}" mode="aspectFit" />
+                        <text>{{item.name}}</text>
+                    </view>
+                </view>
+            </scroll-view>
+            <scroll-view class="chip-scroll" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{categories}}" wx:key="*this" class="chip chip-sub {{activeCategory === item ? 'chip-active' : ''}}" data-category="{{item}}" bindtap="onCategoryTap">{{item}}</view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <view class="card" wx:if="{{foods.length === 0}}">
+            <text class="muted">没有匹配的菜品，可点击「导入连锁店菜品」新增或手动记录</text>
+        </view>
+
+        <view class="food-card" wx:for="{{foods}}" wx:key="id" data-id="{{item.id}}" bindtap="onFoodTap">
+            <image class="food-icon" src="{{item.icon}}" mode="aspectFit" />
+            <view class="food-body">
+                <view class="food-top">
+                    <text class="food-name">{{item.name}}</text>
+                    <text class="food-kcal">{{item.kcal}} kcal</text>
+                </view>
+                <view class="food-meta">
+                    <text class="brand-tag" style="color:{{item.brandColor}};background:{{item.brandBg}}">{{item.brand}}</text>
+                    <text class="custom-tag" wx:if="{{item.custom}}">我的</text>
+                    <text class="muted unit-text"> / {{item.unit}}</text>
+                    <text class="delete-custom" wx:if="{{item.custom}}" data-id="{{item.id}}" catchtap="onDeleteCustom">删除</text>
+                </view>
+                <view class="macro-row">
+                    <text class="macro macro-p">蛋白 {{item.protein}}g</text>
+                    <text class="macro macro-f">脂肪 {{item.fat}}g</text>
+                    <text class="macro macro-c">碳水 {{item.carbs}}g</text>
+                </view>
+                <text class="food-tip" wx:if="{{item.tip}}">{{item.tip}}</text>
+            </view>
+        </view>
+
+        <button class="ghost-btn custom-entry" bindtap="openCustom">+ 自定义食物</button>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">今日已记录</text>
+                <text class="muted">{{todayTotalKcal}} kcal</text>
+            </view>
+            <view wx:if="{{todayMeals.length === 0}}" class="empty-line">
+                <text class="muted">点击上方菜品即可记录</text>
+            </view>
+            <block wx:else>
+                <view class="today-macros">
+                    <text class="today-macro">蛋白质 {{todayProtein}}g</text>
+                    <text class="today-macro">脂肪 {{todayFat}}g</text>
+                    <text class="today-macro">碳水 {{todayCarbs}}g</text>
+                </view>
+                <text class="today-advice">{{todayAdvice}}</text>
+            </block>
+            <view wx:for="{{todayMeals}}" wx:key="id" class="log-row" data-id="{{item.id}}" bindtap="onTodayMealTap">
+                <image class="log-icon" src="{{item.icon}}" mode="aspectFit" />
+                <view class="log-main">
+                    <text class="log-name">{{item.food_name}}</text>
+                    <text class="log-meta">{{item.meal_label}} · {{item.brand}} · {{item.qty_text}} · {{item.kcal_text}} kcal</text>
+                    <text wx:if="{{item.has_macro}}" class="log-macro">蛋白质 {{item.protein_g}}g · 脂肪 {{item.fat_g}}g · 碳水 {{item.carbs_g}}g</text>
+                </view>
+                <view class="log-actions">
+                    <text class="log-go">明细 ›</text>
+                    <text class="delete-btn" data-id="{{item.id}}" catchtap="onDelete">删除</text>
+                </view>
+            </view>
+        </view>
+    </view>
+
+    <view class="mask" wx:if="{{showPicker}}" bindtap="closePicker">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <text class="sheet-title">{{selectedFood.name}}</text>
+            <text class="muted">{{selectedFood.brand}} · {{selectedFood.kcal}} kcal / {{selectedFood.unit}}</text>
+            <text class="muted sheet-sub">蛋白 {{selectedFood.protein}}g · 脂肪 {{selectedFood.fat}}g · 碳水 {{selectedFood.carbs}}g</text>
+
+            <text class="field-label sheet-gap">餐次</text>
+            <view class="chip-row">
+                <view wx:for="{{mealTypes}}" wx:key="type" class="chip {{pickerMealType === item.type ? 'chip-active' : ''}}" data-type="{{item.type}}" bindtap="onMealTypeTap">{{item.label}}</view>
+            </view>
+
+            <text class="field-label sheet-gap">份量倍数</text>
+            <view class="chip-row">
+                <view wx:for="{{qtyOptions}}" wx:key="*this" class="chip {{pickerQuantity === item ? 'chip-active' : ''}}" data-qty="{{item}}" bindtap="onQtyTap">{{item}} 份</view>
+            </view>
+
+            <text class="field-label sheet-gap">日期</text>
+            <input class="field" type="text" value="{{pickerDate}}" placeholder="YYYY-MM-DD" bindinput="onPickerDateInput" />
+
+            <view class="preview-line">
+                <text class="muted">本次计入</text>
+                <text class="preview-kcal">{{pickerKcal}} kcal</text>
+            </view>
+            <button class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmAdd">记录这一项</button>
+        </view>
+    </view>
+
+    <view class="mask" wx:if="{{showCustom}}" bindtap="closeCustom">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <text class="sheet-title">自定义食物</text>
+            <input class="field sheet-gap" placeholder="食物名称" value="{{customName}}" bindinput="onCustomInput" data-key="customName" />
+            <input class="field" type="digit" placeholder="热量 kcal" value="{{customKcal}}" bindinput="onCustomInput" data-key="customKcal" />
+            <input class="field" type="digit" placeholder="蛋白质 g（可选）" value="{{customProtein}}" bindinput="onCustomInput" data-key="customProtein" />
+            <input class="field" type="digit" placeholder="脂肪 g（可选）" value="{{customFat}}" bindinput="onCustomInput" data-key="customFat" />
+            <input class="field" type="digit" placeholder="碳水 g（可选）" value="{{customCarbs}}" bindinput="onCustomInput" data-key="customCarbs" />
+            <text class="field-label">餐次</text>
+            <view class="chip-row">
+                <view wx:for="{{mealTypes}}" wx:key="type" class="chip {{pickerMealType === item.type ? 'chip-active' : ''}}" data-type="{{item.type}}" bindtap="onMealTypeTap">{{item.label}}</view>
+            </view>
+            <button class="primary-btn sheet-gap" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmCustom">保存记录</button>
+        </view>
+    </view>
+
+    <!-- 导入连锁店菜品 -->
+    <view class="mask" wx:if="{{showImport}}" bindtap="closeImport">
+        <view class="sheet sheet-tall" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">导入连锁店菜品</text>
+                <text class="sheet-close" bindtap="closeImport">关闭</text>
+            </view>
+            <view class="mode-tabs">
+                <view class="mode-tab {{importMode === 'batch' ? 'mode-active' : ''}}" data-mode="batch" bindtap="onImportModeTap">按门店批量记入</view>
+                <view class="mode-tab {{importMode === 'new' ? 'mode-active' : ''}}" data-mode="new" bindtap="onImportModeTap">新增门店菜品</view>
+            </view>
+
+            <scroll-view class="chip-scroll sheet-gap" scroll-x="true">
+                <view class="chip-row">
+                    <view wx:for="{{importBrands}}" wx:key="name" class="chip brand-chip {{importBrand === item.name ? 'chip-active' : ''}}" data-brand="{{item.name}}" bindtap="onImportBrandTap">
+                        <image class="chip-icon" src="{{item.icon}}" mode="aspectFit" />
+                        <text>{{item.name}}</text>
+                    </view>
+                </view>
+            </scroll-view>
+
+            <view wx:if="{{importMode === 'batch'}}">
+                <view class="import-tools">
+                    <input class="field compact-field" placeholder="搜索该店菜品" value="{{importKeyword}}" bindinput="onImportSearch" />
+                    <view class="tool-links">
+                        <text class="link-btn" bindtap="onImportSelectAll">全选</text>
+                        <text class="link-btn" bindtap="onImportClear">清空</text>
+                        <text class="muted">共 {{importFoods.length}} 项</text>
+                    </view>
+                </view>
+                <scroll-view class="import-list" scroll-y="true">
+                    <view wx:for="{{importFoods}}" wx:key="id" class="import-row" data-index="{{index}}" bindtap="onImportCheck">
+                        <view class="check-box {{item.checked ? 'check-on' : ''}}">
+                            <text wx:if="{{item.checked}}">✓</text>
+                        </view>
+                        <image class="import-icon" src="{{item.icon}}" mode="aspectFit" />
+                        <view class="import-info">
+                            <text class="import-name">{{item.name}}</text>
+                            <text class="muted">{{item.unit}} · 蛋白 {{item.protein}}g</text>
+                        </view>
+                        <text class="import-kcal">{{item.kcal}} kcal</text>
+                    </view>
+                </scroll-view>
+                <text class="field-label sheet-gap">记入餐次</text>
+                <view class="chip-row">
+                    <view wx:for="{{mealTypes}}" wx:key="type" class="chip {{importMealType === item.type ? 'chip-active' : ''}}" data-type="{{item.type}}" bindtap="onMealTypeTap">{{item.label}}</view>
+                </view>
+                <button class="primary-btn sheet-gap" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmImportBatch">批量记入今日饮食</button>
+            </view>
+
+            <view wx:else>
+                <text class="muted sheet-sub">新增的菜品会保存到「我的菜品库」，以后可直接点选记录。</text>
+                <input class="field sheet-gap" placeholder="菜品名称，如 藤椒鸡腿堡" value="{{newFoodName}}" bindinput="onImportInput" data-key="newFoodName" />
+                <input class="field" type="digit" placeholder="热量 kcal" value="{{newFoodKcal}}" bindinput="onImportInput" data-key="newFoodKcal" />
+                <view class="field-pair">
+                    <input class="field" type="digit" placeholder="蛋白质 g" value="{{newFoodProtein}}" bindinput="onImportInput" data-key="newFoodProtein" />
+                    <input class="field" type="digit" placeholder="脂肪 g" value="{{newFoodFat}}" bindinput="onImportInput" data-key="newFoodFat" />
+                </view>
+                <view class="field-pair">
+                    <input class="field" type="digit" placeholder="碳水 g" value="{{newFoodCarbs}}" bindinput="onImportInput" data-key="newFoodCarbs" />
+                    <input class="field" placeholder="单位（份/个/杯）" value="{{newFoodUnit}}" bindinput="onImportInput" data-key="newFoodUnit" />
+                </view>
+                <button class="ghost-btn sheet-gap" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmSaveNewFood">仅保存到菜品库</button>
+                <button class="primary-btn sheet-gap" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmSaveAndLog">保存并记入今日</button>
+            </view>
+        </view>
+    </view>
+
+    <!-- 今日饮食明细 -->
+    <view class="mask" wx:if="{{showMealDetail}}" bindtap="closeMealDetail">
+        <view class="sheet" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">饮食明细与建议</text>
+                <text class="sheet-close" bindtap="closeMealDetail">关闭</text>
+            </view>
+            <block wx:if="{{mealDetail}}">
+                <text class="detail-name">{{mealDetail.food_name}}</text>
+                <text class="muted sheet-sub">{{mealDetail.meal_label}} · {{mealDetail.brand}} · {{mealDetail.qty_text}}</text>
+
+                <view class="kcal-card">
+                    <view class="kcal-info">
+                        <text class="kcal-title">总热量</text>
+                        <text class="kcal-sub">这一份的估算热量</text>
+                    </view>
+                    <view class="kcal-value">
+                        <text class="kcal-input-text">{{mealDetail.kcal_text}}</text>
+                        <text class="kcal-unit">kcal</text>
+                    </view>
+                </view>
+
+                <text class="field-label sheet-gap">营养成分（克 / 热量占比）</text>
+                <view class="macro-list">
+                    <view class="macro-row">
+                        <text class="macro-name">蛋白质</text>
+                        <text class="macro-num">{{mealDetail.protein_g}} g</text>
+                        <text class="macro-pct">{{mealDetail.protein_pct}}%</text>
+                        <text class="macro-desc">增肌修复</text>
+                    </view>
+                    <view class="macro-row">
+                        <text class="macro-name">脂肪</text>
+                        <text class="macro-num">{{mealDetail.fat_g}} g</text>
+                        <text class="macro-pct">{{mealDetail.fat_pct}}%</text>
+                        <text class="macro-desc">供能最高</text>
+                    </view>
+                    <view class="macro-row">
+                        <text class="macro-name">碳水化合物</text>
+                        <text class="macro-num">{{mealDetail.carbs_g}} g</text>
+                        <text class="macro-pct">{{mealDetail.carbs_pct}}%</text>
+                        <text class="macro-desc">主食糖分</text>
+                    </view>
+                </view>
+
+                <text class="field-label sheet-gap">饮食建议</text>
+                <view class="advice-box">
+                    <text wx:for="{{mealDetail.advice_list}}" wx:key="*this" class="advice-line">· {{item}}</text>
+                </view>
+                <view class="photo-note" wx:if="{{mealDetail.note}}">
+                    <text class="photo-note-title">备注 / 估算依据</text>
+                    <text class="muted">{{mealDetail.note}}</text>
+                </view>
+            </block>
+        </view>
+    </view>
+
+    <!-- 拍照估热量 -->
+    <view class="mask" wx:if="{{showPhoto}}" bindtap="closePhoto">
+        <view class="sheet sheet-tall" catchtap="noop">
+            <view class="sheet-handle"></view>
+            <view class="sheet-head">
+                <text class="sheet-title">拍照估热量</text>
+                <text class="sheet-close" bindtap="closePhoto">关闭</text>
+            </view>
+
+            <image wx:if="{{photoPath}}" class="photo-preview {{photoResult ? 'photo-preview-sm' : ''}}" src="{{photoPath}}" mode="aspectFill" />
+
+            <view wx:if="{{analyzing}}" class="photo-status">
+                <view class="photo-spinner"></view>
+                <text class="status-title">{{photoStage === 'compress' ? '正在压缩照片…' : 'AI 正在逐项识别菜品与饮品…'}}</text>
+                <text class="muted">一桌多个菜会分别列出，按整盘估算后再填我吃的分量</text>
+            </view>
+
+            <view wx:elif="{{photoError}}" class="photo-status">
+                <text class="status-title">识别未完成</text>
+                <text class="photo-error">{{photoError}}</text>
+                <button class="ghost-btn sheet-gap" bindtap="retryPhoto">重新识别</button>
+                <button class="ghost-btn" bindtap="openPhoto">重新拍照 / 选图</button>
+                <view class="quick-pick-wrap">
+                    <text class="field-label">常见饮品一键选择</text>
+                    <text class="muted quick-pick-tip">识别不出瓶装饮料时可直接选，数值均可微调</text>
+                    <view class="quick-pick-list">
+                        <view wx:for="{{quickDrinks}}" wx:key="id" class="quick-pick" data-id="{{item.id}}" bindtap="onQuickPick">
+                            <text class="quick-pick-name">{{item.name}}</text>
+                            <text class="quick-pick-kcal">{{item.kcal}} kcal</text>
+                        </view>
+                    </view>
+                    <button class="ghost-btn sheet-gap" bindtap="onPhotoManual">手动填写热量</button>
+                </view>
+            </view>
+
+            <view wx:elif="{{photoResult}}">
+                <view class="confidence-row">
+                    <text class="brand-tag">AI 预估 · {{photoResult.items.length}} 项</text>
+                    <text class="confidence-pill conf-{{photoResult.confidence}}">{{photoResult.confidenceText}}</text>
+                </view>
+                <text class="muted photo-elapsed" wx:if="{{photoElapsedText}}">{{photoElapsedText}}</text>
+
+                <view wx:for="{{photoResult.items}}" wx:for-item="dish" wx:for-index="dindex" wx:key="dindex" class="dish-card">
+                    <view class="dish-head">
+                        <text class="dish-index">菜品 {{dindex + 1}}</text>
+                        <text class="confidence-pill conf-{{dish.confidence}}">{{dish.confidenceText}}</text>
+                        <text wx:if="{{photoResult.items.length > 1}}" class="dish-del" data-index="{{dindex}}" bindtap="onPhotoRemoveDish">移除</text>
+                    </view>
+                    <view class="labeled-field">
+                        <text class="labeled-name">菜名</text>
+                        <input class="labeled-input" placeholder="如 番茄炒蛋 / 罗森电解质水" value="{{dish.name}}" data-index="{{dindex}}" data-key="name" bindinput="onPhotoItemInput" />
+                    </view>
+                    <view class="dish-macros">
+                        <view class="dish-macro">
+                            <text class="dish-macro-label">整份总热量</text>
+                            <view class="dish-macro-val"><input class="dish-macro-input" type="digit" value="{{dish.kcal}}" data-index="{{dindex}}" data-key="kcal" bindinput="onPhotoItemInput" /><text>kcal</text></view>
+                        </view>
+                        <view class="dish-macro">
+                            <text class="dish-macro-label">蛋白质</text>
+                            <view class="dish-macro-val"><input class="dish-macro-input" type="digit" value="{{dish.protein}}" data-index="{{dindex}}" data-key="protein" bindinput="onPhotoItemInput" /><text>g</text></view>
+                        </view>
+                        <view class="dish-macro">
+                            <text class="dish-macro-label">脂肪</text>
+                            <view class="dish-macro-val"><input class="dish-macro-input" type="digit" value="{{dish.fat}}" data-index="{{dindex}}" data-key="fat" bindinput="onPhotoItemInput" /><text>g</text></view>
+                        </view>
+                        <view class="dish-macro">
+                            <text class="dish-macro-label">碳水化合物</text>
+                            <view class="dish-macro-val"><input class="dish-macro-input" type="digit" value="{{dish.carbs}}" data-index="{{dindex}}" data-key="carbs" bindinput="onPhotoItemInput" /><text>g</text></view>
+                        </view>
+                    </view>
+                    <text class="muted dish-portion-hint" wx:if="{{dish.portionHint}}">整份份量判断：{{dish.portionHint}}</text>
+                    <view class="portion-box">
+                        <view class="portion-head">
+                            <text class="field-label">我吃的分量</text>
+                            <text class="portion-actual">折算 {{dish.actualKcal}} kcal</text>
+                        </view>
+                        <view class="portion-inputs">
+                            <text class="portion-label">占比</text>
+                            <input class="portion-input" type="digit" value="{{dish.ratio}}" data-index="{{dindex}}" data-key="ratio" bindinput="onPhotoItemInput" />
+                            <text class="portion-unit">% · {{dish.ratioLabel}}</text>
+                            <text class="portion-label">或共</text>
+                            <input class="portion-input portion-input-sm" type="number" placeholder="几人" value="{{dish.sharePeople}}" data-index="{{dindex}}" data-key="sharePeople" bindinput="onPhotoItemInput" />
+                            <text class="portion-unit">人分食</text>
+                        </view>
+                        <view class="chip-row">
+                            <view wx:for="{{photoRatioPresets}}" wx:for-item="preset" wx:key="value" class="chip {{dish.ratioLabel === preset.label ? 'chip-active' : ''}}" data-index="{{dindex}}" data-ratio="{{preset.value}}" bindtap="onPhotoRatioPreset">{{preset.label}}</view>
+                        </view>
+                        <text class="muted portion-detail">实际记入：蛋白质 {{dish.actualProtein}}g · 脂肪 {{dish.actualFat}}g · 碳水 {{dish.actualCarbs}}g</text>
+                    </view>
+                    <view class="labeled-field">
+                        <text class="labeled-name">品牌 / 来源</text>
+                        <input class="labeled-input" placeholder="自家炒 / 罗森 / 芭比馒头" value="{{dish.brand}}" data-index="{{dindex}}" data-key="brand" bindinput="onPhotoItemInput" />
+                    </view>
+                    <text class="muted dish-note" wx:if="{{dish.note}}">估算依据：{{dish.note}}</text>
+                </view>
+
+                <button class="ghost-btn sheet-gap" bindtap="onPhotoAddDish">+ 补一道漏识别的菜</button>
+
+                <view class="photo-summary" wx:if="{{photoSummary}}">
+                    <view class="photo-summary-top">
+                        <text class="field-label">本次合计记入</text>
+                        <text class="summary-kcal">{{photoSummary.actualKcal}} kcal</text>
+                    </view>
+                    <text class="muted">整份合计 {{photoSummary.fullKcal}} kcal · 蛋白质 {{photoSummary.actualProtein}}g · 脂肪 {{photoSummary.actualFat}}g · 碳水 {{photoSummary.actualCarbs}}g</text>
+                </view>
+                <view class="photo-note" wx:if="{{photoResult.note}}">
+                    <text class="photo-note-title">整图说明</text>
+                    <text class="muted">{{photoResult.note}}</text>
+                </view>
+
+                <text class="field-label">记入餐次</text>
+                <view class="chip-row">
+                    <view wx:for="{{mealTypes}}" wx:key="type" class="chip {{photoMealType === item.type ? 'chip-active' : ''}}" data-type="{{item.type}}" data-field="photoMealType" bindtap="onMealTypeTap">{{item.label}}</view>
+                </view>
+                <view class="save-library" bindtap="onPhotoSaveToggle">
+                    <view class="check-box {{photoSaveLibrary ? 'check-on' : ''}}">
+                        <text wx:if="{{photoSaveLibrary}}">✓</text>
+                    </view>
+                    <text class="muted">同时把每道菜整份数值保存到我的菜品库</text>
+                </view>
+                <button class="primary-btn sheet-gap" loading="{{saving}}" disabled="{{saving}}" bindtap="confirmPhotoLog">记入今日饮食</button>
+                <button class="ghost-btn sheet-gap" bindtap="openPhoto">重新拍照 / 选图</button>
+            </view>
+        </view>
+    </view>
+</view>
