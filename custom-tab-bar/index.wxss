@@ -47,12 +47,16 @@
     width: calc((100% - 20rpx) / 5);
     height: 92rpx;
     border-radius: 999rpx;
-    background: var(--accent, #C8FF36);
+    /* 胶囊用略深的荧光绿渐变，压住亮度，深色字才不飘 */
+    background: linear-gradient(180deg, #D4FF4D 0%, #B8F02E 100%);
+    box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.35),
+        inset 0 -1rpx 0 rgba(18, 19, 22, 0.12);
     will-change: transform;
+    backface-visibility: hidden;
 }
 
 .tab-bar.anim .tab-indicator {
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .tab-item {
@@ -65,25 +69,27 @@
     align-items: center;
     justify-content: center;
     border-radius: 999rpx;
-    transition: transform 120ms ease-out;
 }
 
+/* 按压只变透明度，不缩放：缩放和胶囊滑动叠加会显得晃 */
 .tab-item-hover {
-    transform: scale(0.97);
+    opacity: 0.75;
 }
 
 .tab-text {
     font-size: 26rpx;
     line-height: 1.2;
+    /* 字重恒定，选中只变颜色：字重/缩放变化会让文字重排抖动 */
     font-weight: 700;
-    color: var(--text-secondary, #A0A5AA);
+    letter-spacing: 1rpx;
+    color: #9BA1A8;
 }
 
 .tab-bar.anim .tab-text {
-    transition: color 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: color 200ms ease;
 }
 
 .tab-item.active .tab-text {
-    color: var(--accent-ink, #121316);
-    transform: scale(1.03);
+    /* 荧光绿胶囊配纯深黑字，对比拉满才贴合 */
+    color: #0E0F11;
 }

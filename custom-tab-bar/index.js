@@ -50,10 +50,14 @@ Component({
             const token = (this._syncToken || 0) + 1;
             this._syncToken = token;
             this.setData({ selected: from, animate: false }, () => {
-                this._syncTimer = setTimeout(() => {
+                // 下一帧再开动画：用 nextTick 对齐渲染帧，避免 setTimeout 的
+                // 帧间抖动让胶囊起步忽快忽慢（晃动感主要来源之一）
+                const startAnim = () => {
                     if (this._syncToken !== token) return;
                     this.setData({ selected: index, animate: true });
-                }, 20);
+                };
+                if (wx.nextTick) wx.nextTick(startAnim);
+                else this._syncTimer = setTimeout(startAnim, 16);
             });
         },
         onTap(event) {
