@@ -55,7 +55,7 @@ Page({
         setTabBarVisible(this, true);
         if (this.getTabBar) {
             const bar = this.getTabBar();
-            if (bar) bar.setData({ selected: 0 });
+            if (bar && bar.syncSelected) bar.syncSelected(0);
         }
         this.load();
     },

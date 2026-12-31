@@ -1,14 +1,13 @@
 <view class="tab-wrap {{show ? '' : 'tab-wrap-hidden'}}">
-    <view class="tab-bar">
-        <view class="tab-indicator" style="transform: translateX({{selected * 100}}%)"></view>
+    <view class="tab-bar {{animate ? 'anim' : ''}}">
+        <view class="tab-indicator" style="transform: translate3d({{selected * 100}}%, 0, 0)"></view>
         <view wx:for="{{list}}" wx:key="pagePath"
               class="tab-item {{index === selected ? 'active' : ''}}"
               data-index="{{index}}"
               data-path="{{item.pagePath}}"
               hover-class="tab-item-hover"
-              hover-stay-time="80"
+              hover-stay-time="50"
               bindtap="onTap">
-            <image class="tab-icon" src="{{item.icon}}_{{index === selected ? 'active' : 'normal'}}.png" mode="aspectFit" />
             <text class="tab-text">{{item.text}}</text>
         </view>
     </view>

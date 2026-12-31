@@ -175,7 +175,7 @@ Page({
         setTabBarVisible(this, true);
         if (this.getTabBar) {
             const bar = this.getTabBar();
-            if (bar) bar.setData({ selected: 1 });
+            if (bar && bar.syncSelected) bar.syncSelected(1);
         }
         this.load();
     },

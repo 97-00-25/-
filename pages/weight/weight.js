@@ -28,7 +28,7 @@ Page({
     onShow() {
         if (this.getTabBar) {
             const bar = this.getTabBar();
-            if (bar) bar.setData({ selected: 3 });
+            if (bar && bar.syncSelected) bar.syncSelected(3);
         }
         this.load();
     },
