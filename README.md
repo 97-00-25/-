@@ -45,9 +45,9 @@ UI 为深色荧光风格（参考 Keep 结构 + Nike Training Club 黑白荧光�
 
 ## 本地运行
 
-1. 用 **微信开发者工具** 导入本目录（AppID 目前为 `touristappid` 游客模式，适用于 WorkBuddy 应用卡更新链路；若要上架为个人名下小程序，需替换为你自己的 AppID）
+1. 用 **微信开发者工具** 导入本目录（已绑定正式 AppID `wx80491a2be2e13522`，项目名 `beisai2066`）
 2. 安装云 SDK 依赖并构建 npm：`npm install` → 开发者工具「工具 → 构建 npm」
-3. 若发布为正式微信小程序，在微信公众平台「开发管理 → 服务器域名」的 `request` 合法域名中加入 `https://mp-api.app.workbuddy.host`
+3. 在微信公众平台「开发管理 → 开发设置 → 服务器域名」的 `request` 合法域名中加入 `https://mp-api.app.workbuddy.host`
 4. 在 WorkBuddy 云服务中绑定小程序 AppID 与登录方式，否则 `wx.login` 无法换取用户身份
 
 ## 云端数据表
@@ -62,7 +62,8 @@ UI 为深色荧光风格（参考 Keep 结构 + Nike Training Club 黑白荧光�
 
 - 静态校验：`node ../fitness-assets/validate_quick.js`（检查 JS / JSON / WXML / WXSS 语法与包体积）
 - 组件检查：`npx --yes mp-lens lint`
-- 通过 WorkBuddy 应用卡右上角「分享 → 更新」重新发布后扫码，**已发布版本不会自动同步改动**
+- 正式发布：微信开发者工具「上传」→ 公众平台「版本管理」→ 提交审核 → 备案与审核均通过后点「发布」
+- ⚠️ 切换为正式 AppID 后，不再通过 WorkBuddy 应用卡「分享 → 更新」发布；代码改动需重新上传并提交审核
 
 ## 多端协作
 
