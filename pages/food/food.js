@@ -26,7 +26,7 @@ const {
     photoItemNote,
     itemsFromEstimate,
 } = require('../../utils/photo-portion');
-const { setTabBarVisible } = require('../../utils/ui');
+const { setTabBarVisible, debounce } = require('../../utils/ui');
 
 const MEAL_TYPES = [
     { type: 'breakfast', label: '早餐' },
@@ -180,15 +180,37 @@ Page({
         this.load();
     },
 
+    async onPullDownRefresh() {
+        try {
+            await this.load();
+        } finally {
+            wx.stopPullDownRefresh();
+        }
+    },
+
     async load() {
         const session = await restoreAuth(this);
         if (!session) return;
         await Promise.all([this.refreshFoods(), this.refreshToday()]);
     },
 
-    async refreshFoods() {
+    async refreshFoods(force) {
+        // 自定义菜品缓存 60 秒：搜索/切品牌只做本地过滤，不再每次查云端
+        const now = Date.now();
+        if (!force && this._customFoods && now - (this._customFoodsAt || 0) < 60000) {
+            const cached = this._customFoods;
+            const cachedList = queryFoods(this.data.activeBrand, this.data.activeCategory, this.data.keyword, cached);
+            this.setData({
+                foods: cachedList.map(decorate),
+                foodCount: cachedList.length,
+                customCount: cached.length,
+            });
+            return;
+        }
         const customResult = await customFoodStore.list();
         const customs = customResult.error ? [] : (customResult.data || []);
+        this._customFoods = customs;
+        this._customFoodsAt = now;
         const list = queryFoods(this.data.activeBrand, this.data.activeCategory, this.data.keyword, customs);
         this.setData({
             foods: list.map(decorate),
@@ -307,7 +329,12 @@ Page({
     },
 
     onSearch(event) {
-        this.setData({ keyword: event.detail.value }, () => this.refreshFoods());
+        const value = event.detail.value;
+        this.data.keyword = value;
+        if (!this._debouncedSearch) {
+            this._debouncedSearch = debounce(() => this.refreshFoods(), 250);
+        }
+        this._debouncedSearch();
     },
 
     onBrandTap(event) {
@@ -485,7 +512,7 @@ Page({
             return;
         }
         wx.showToast({ title: '已删除', icon: 'success' });
-        await this.refreshFoods();
+        await this.refreshFoods(true);
     },
 
     // ==================== 导入连锁店菜品 ====================
@@ -518,7 +545,11 @@ Page({
     },
 
     onImportSearch(event) {
-        this.setData({ importKeyword: event.detail.value }, () => this.refreshImportFoods());
+        this.data.importKeyword = event.detail.value;
+        if (!this._debouncedImportSearch) {
+            this._debouncedImportSearch = debounce(() => this.refreshImportFoods(), 250);
+        }
+        this._debouncedImportSearch();
     },
 
     refreshImportFoods() {
@@ -647,7 +678,7 @@ Page({
             newFoodCarbs: '',
         });
         wx.showToast({ title: alsoLog ? '已保存并记入今日' : '已加入我的菜品库', icon: 'success' });
-        await Promise.all([this.refreshFoods(), this.refreshToday()]);
+        await Promise.all([this.refreshFoods(true), this.refreshToday()]);
     },
 
     confirmSaveNewFood() {
@@ -975,7 +1006,7 @@ Page({
         }
         this.setData({ saving: false, showPhoto: false });
         wx.showToast({ title: '已记入 ' + summary.actualKcal + ' kcal', icon: 'success' });
-        await Promise.all([this.refreshToday(), this.refreshFoods()]);
+        await Promise.all([this.refreshToday(), this.refreshFoods(true)]);
     },
 
     async onSignedIn() {

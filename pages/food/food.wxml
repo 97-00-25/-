@@ -40,7 +40,7 @@
                 <text class="section-title">菜品库</text>
                 <text class="muted">{{foodCount}} 项 · 我的 {{customCount}} 项</text>
             </view>
-            <input class="search" placeholder="搜索菜品，如 鸡腿饭 / 生椰拿铁" value="{{keyword}}" bindinput="onSearch" />
+            <input class="search" placeholder="搜索菜品，如 鸡腿饭 / 生椰拿铁" value="{{keyword}}" bindinput="onSearch" confirm-type="search" />
             <scroll-view class="chip-scroll" scroll-x="true">
                 <view class="chip-row">
                     <view wx:for="{{brands}}" wx:key="name" class="chip brand-chip {{activeBrand === item.name ? 'chip-active' : ''}}" data-brand="{{item.name}}" bindtap="onBrandTap">
@@ -61,7 +61,7 @@
         </view>
 
         <view class="food-card" wx:for="{{foods}}" wx:key="id" data-id="{{item.id}}" bindtap="onFoodTap">
-            <image class="food-icon" src="{{item.icon}}" mode="aspectFit" />
+            <image class="food-icon" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
             <view class="food-body">
                 <view class="food-top">
                     <text class="food-name">{{item.name}}</text>
@@ -196,7 +196,7 @@
                         <view class="check-box {{item.checked ? 'check-on' : ''}}">
                             <text wx:if="{{item.checked}}">✓</text>
                         </view>
-                        <image class="import-icon" src="{{item.icon}}" mode="aspectFit" />
+                        <image class="import-icon" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
                         <view class="import-info">
                             <text class="import-name">{{item.name}}</text>
                             <text class="muted">{{item.unit}} · 蛋白 {{item.protein}}g</text>

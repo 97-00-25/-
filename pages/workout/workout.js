@@ -18,7 +18,7 @@ const { calcMuscleIntensity } = require('../../utils/muscle-intensity');
 const { estimateActivity, intensityLabel } = require('../../utils/activity-ai');
 const { recognizeEquipmentFromBase64, describeError: describeEquipError } = require('../../utils/equipment-ai');
 const { resolveVisionModel } = require('../../utils/estimate');
-const { setTabBarVisible } = require('../../utils/ui');
+const { setTabBarVisible, debounce } = require('../../utils/ui');
 const {
     workoutStore,
     activityStore,
@@ -107,8 +107,6 @@ Page({
         monthWorkoutDays: 0,
         monthTotalMin: 0,
         monthTotalKcal: 0,
-        workoutMap: {},
-        allWorkouts: [],
         bodyOverlays: [],
         bodyLegend: [],
         bodyMaxLevel: 0,
@@ -179,6 +177,14 @@ Page({
         this.load();
     },
 
+    async onPullDownRefresh() {
+        try {
+            await this.load();
+        } finally {
+            wx.stopPullDownRefresh();
+        }
+    },
+
     async load() {
         const session = await restoreAuth(this);
         if (!session) return;
@@ -222,6 +228,9 @@ Page({
         });
         let todayActivityKcal = 0;
         todayActivities.forEach(function (row) { todayActivityKcal += row.kcal; });
+        // 一年记录只放实例变量，不进 setData，避免大数组跨线程传输拖慢页面
+        this._workoutMap = map;
+        this._allWorkouts = rows;
         this.setData({
             today: today,
             todayActivities: todayActivities,
@@ -230,8 +239,6 @@ Page({
             calMonth: month,
             calTitle: year + ' 年 ' + month + ' 月',
             selectedDate: today,
-            workoutMap: map,
-            allWorkouts: rows,
             weightKg: weightKg,
         }, () => {
             this.refreshCalendar();
@@ -242,7 +249,7 @@ Page({
     },
 
     refreshCalendar() {
-        const map = this.data.workoutMap;
+        const map = this._workoutMap || {};
         const year = this.data.calYear;
         const month = this.data.calMonth;
         const days = buildCalendar(year, month, map, this.data.today, this.data.selectedDate);
@@ -250,7 +257,7 @@ Page({
         let monthTotalMin = 0;
         let monthTotalKcal = 0;
         const prefix = year + '-' + pad(month) + '-';
-        this.data.allWorkouts.forEach(function (row) {
+        (this._allWorkouts || []).forEach(function (row) {
             if (String(row.log_date).indexOf(prefix) !== 0) return;
             monthTotalMin += Number(row.duration_min || 0);
             monthTotalKcal += Number(row.kcal || 0);
@@ -269,7 +276,7 @@ Page({
     refreshSelected() {
         const selected = this.data.selectedDate;
         const allNames = [];
-        const rows = this.data.allWorkouts.filter(function (row) {
+        const rows = (this._allWorkouts || []).filter(function (row) {
             return row.log_date === selected;
         }).map(function (row) {
             const names = String(row.equipment || '').split(',').filter(Boolean);
@@ -469,7 +476,11 @@ Page({
     },
 
     onIndexSearch(event) {
-        this.setData({ indexKeyword: event.detail.value }, () => this.refreshIndex());
+        this.data.indexKeyword = event.detail.value;
+        if (!this._debouncedIndexSearch) {
+            this._debouncedIndexSearch = debounce(() => this.refreshIndex(), 250);
+        }
+        this._debouncedIndexSearch();
     },
 
     onHotKeywordTap(event) {
@@ -516,7 +527,7 @@ Page({
 
     onEditWorkout(event) {
         const id = event.currentTarget.dataset.id;
-        const row = this.data.allWorkouts.find(function (x) { return x.id === id; });
+        const row = (this._allWorkouts || []).find(function (x) { return x.id === id; });
         if (!row) {
             wx.showToast({ title: '未找到这条记录', icon: 'none' });
             return;
@@ -579,7 +590,11 @@ Page({
     },
 
     onEquipmentSearch(event) {
-        this.setData({ equipmentKeyword: event.detail.value }, () => this.refreshEquipment());
+        this.data.equipmentKeyword = event.detail.value;
+        if (!this._debouncedEquipSearch) {
+            this._debouncedEquipSearch = debounce(() => this.refreshEquipment(), 250);
+        }
+        this._debouncedEquipSearch();
     },
 
     onBodyViewTap(event) {

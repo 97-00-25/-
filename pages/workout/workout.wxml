@@ -75,7 +75,7 @@
                 <text class="muted">这天还没打卡，点下方按钮记一笔</text>
             </view>
             <view wx:for="{{selectedWorkouts}}" wx:key="id" class="workout-row" data-id="{{item.id}}" bindtap="onEditWorkout">
-                <image wx:if="{{item.icon}}" class="equip-icon-sm" src="{{item.icon}}" mode="aspectFit" />
+                <image wx:if="{{item.icon}}" class="equip-icon-sm" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
                 <view class="workout-main">
                     <text class="workout-name">{{item.equipment_text}}</text>
                     <text class="workout-meta">{{item.duration_min}} 分钟 · 约 {{item.kcal}} kcal{{item.note ? ' · ' + item.note : ''}}</text>
@@ -167,7 +167,7 @@
                 <view wx:for="{{strengthExercises}}" wx:key="name" class="strength-card">
                     <view class="strength-head">
                         <view class="strength-title">
-                            <image wx:if="{{item.icon}}" class="equip-icon-sm" src="{{item.icon}}" mode="aspectFit" />
+                            <image wx:if="{{item.icon}}" class="equip-icon-sm" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
                             <view>
                                 <text class="equip-name">{{item.name}}</text>
                                 <text class="muted"> · {{item.sets.length}} 组</text>
@@ -195,14 +195,14 @@
             <text class="field-label sheet-gap">其他运动 / 有氧（按时长）</text>
             <view class="picked-row" wx:if="{{pickedCardio.length > 0}}">
                 <view wx:for="{{pickedCardio}}" wx:key="name" class="picked-chip" data-name="{{item.name}}" bindtap="onRemoveCardio">
-                    <image wx:if="{{item.icon}}" class="equip-icon-xs" src="{{item.icon}}" mode="aspectFit" />
+                    <image wx:if="{{item.icon}}" class="equip-icon-xs" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
                     <text>{{item.name}} ×</text>
                 </view>
             </view>
             <text class="muted" wx:else>如爬楼机、跑步机、划船机等，可多选</text>
 
             <view class="equip-search-row sheet-gap">
-                <input class="field equip-search-input" placeholder="搜索器械，如 保加利亚蹲 / 推胸 / 爬楼机" value="{{equipmentKeyword}}" bindinput="onEquipmentSearch" />
+                <input class="field equip-search-input" placeholder="搜索器械，如 保加利亚蹲 / 推胸 / 爬楼机" value="{{equipmentKeyword}}" bindinput="onEquipmentSearch" confirm-type="search" />
                 <button class="equip-camera-btn" catchtap="openEquipmentPhoto">拍照找器械</button>
             </view>
             <scroll-view class="chip-scroll" scroll-x="true">
@@ -217,7 +217,7 @@
             </scroll-view>
             <scroll-view class="equip-list" scroll-y="true">
                 <view wx:for="{{equipmentList}}" wx:key="id" class="equip-row" data-index="{{index}}" bindtap="onEquipmentTap">
-                    <image class="equip-icon {{item.picked ? 'equip-icon-picked' : ''}}" src="{{item.icon}}" mode="aspectFit" />
+                    <image class="equip-icon {{item.picked ? 'equip-icon-picked' : ''}}" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
                     <view class="equip-info">
                         <text class="equip-name">{{item.name}}</text>
                         <text class="muted">{{item.strength ? '力量 · 重量×次数' : item.category}} · MET {{item.met}}{{item.muscleText ? ' · ' + item.muscleText : ''}}</text>
@@ -372,7 +372,7 @@
                 <block wx:if="{{equipPhotoResult.candidates.length > 0}}">
                     <text class="field-label sheet-gap">匹配到 {{equipPhotoResult.candidates.length}} 个器械，点选直接记入训练</text>
                     <view wx:for="{{equipPhotoResult.candidates}}" wx:key="id" class="equip-cand" data-name="{{item.name}}" bindtap="onEquipCandidatePick">
-                        <image class="equip-icon" src="{{item.icon}}" mode="aspectFit" />
+                        <image class="equip-icon" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
                         <view class="equip-cand-main">
                             <text class="equip-name">{{item.name}}</text>
                             <text class="muted">{{item.strength ? '力量 · 重量×次数' : item.category}} · MET {{item.met}} · {{item.muscleText}}</text>

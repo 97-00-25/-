@@ -33,6 +33,14 @@ Page({
         this.load();
     },
 
+    async onPullDownRefresh() {
+        try {
+            await this.load();
+        } finally {
+            wx.stopPullDownRefresh();
+        }
+    },
+
     async load() {
         const session = await restoreAuth(this);
         if (!session) return;

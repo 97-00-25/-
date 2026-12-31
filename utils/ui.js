@@ -7,4 +7,18 @@ function setTabBarVisible(page, visible) {
     }
 }
 
-module.exports = { setTabBarVisible };
+// 搜索输入防抖：停顿 wait 毫秒后才执行，避免每敲一个字就过滤/请求一次
+function debounce(fn, wait) {
+    let timer = null;
+    return function () {
+        const args = arguments;
+        const self = this;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+            timer = null;
+            fn.apply(self, args);
+        }, wait || 250);
+    };
+}
+
+module.exports = { setTabBarVisible, debounce };

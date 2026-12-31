@@ -2,5 +2,6 @@
   "navigationBarTitleText": "运动打卡",
   "usingComponents": {
     "login-panel": "../../components/login-panel/login-panel"
-  }
+  },
+  "enablePullDownRefresh": true
 }

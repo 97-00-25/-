@@ -122,7 +122,10 @@ function mealLabel(type) {
 }
 
 async function restoreAuth(page) {
-    page.setData({ authState: 'checking' });
+    // 已登录时切 tab 不再闪「正在加载」，直接保留现有内容刷新
+    if (!page.data || page.data.authState !== 'signed-in') {
+        page.setData({ authState: 'checking' });
+    }
     const { data: session, error } = await cloud.auth.getSession();
     if (error || !session) {
         getApp().resetSession();
