@@ -20,7 +20,7 @@
     "color": "#A0A5AA",
     "selectedColor": "#C8FF36",
     "backgroundColor": "#121316",
-    "borderStyle": "white",
+    "borderStyle": "black",
     "list": [
       { "pagePath": "pages/index/index", "text": "今日" },
       { "pagePath": "pages/food/food", "text": "饮食" },

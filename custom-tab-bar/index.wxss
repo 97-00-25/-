@@ -1,3 +1,7 @@
+:host {
+    background: #121316;
+}
+
 .tab-wrap {
     position: fixed;
     left: 0;
@@ -5,7 +9,9 @@
     bottom: 0;
     z-index: 900;
     padding: 0 40rpx calc(20rpx + env(safe-area-inset-bottom));
-    background: var(--bg-page, #121316);
+    background: #121316;
+    /* 向下延伸深色，盖住安全区/原生容器露出的白边 */
+    box-shadow: 0 120rpx 0 #121316;
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
 }
 
