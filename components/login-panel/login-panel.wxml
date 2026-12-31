@@ -9,6 +9,8 @@
         bindtap="onWechatLogin"
     >微信一键登录</button>
 
+    <text class="login-privacy">登录前请阅读 <text class="login-privacy-link" bindtap="openPrivacyGuide">《用户隐私保护指引》</text></text>
     <text class="login-tip" wx:if="{{tip}}">{{tip}}</text>
     <text class="login-error" wx:if="{{error}}">{{error}}</text>
+    <privacy-panel id="privacyPanel" />
 </view>

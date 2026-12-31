@@ -19,9 +19,23 @@ Component({
     },
 
     methods: {
-        onWechatLogin() {
+        openPrivacyGuide() {
+            const panel = this.selectComponent('#privacyPanel');
+            if (panel) panel.openGuide();
+        },
+
+        async onWechatLogin() {
             if (this.data.loggingIn) {
                 return;
+            }
+            const panel = this.selectComponent('#privacyPanel');
+            if (panel) {
+                const agreed = await panel.ensureAgreed();
+                if (this.alive === false) return;
+                if (!agreed) {
+                    this.setData({ error: '需同意《用户隐私保护指引》后才能登录' });
+                    return;
+                }
             }
             this.setData({ loggingIn: true, error: '' });
 

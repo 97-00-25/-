@@ -13,6 +13,7 @@ const {
 } = require('../../utils/data');
 const { estimateDailyBurn } = require('../../utils/activity');
 const { setTabBarVisible } = require('../../utils/ui');
+const { exportAllUserData, deleteAllUserData, totalOf } = require('../../utils/privacy-data');
 
 Page({
     data: {
@@ -42,6 +43,8 @@ Page({
         proteinTargetInput: '110',
         targetWeightInput: '75',
         saving: false,
+        exporting: false,
+        deleting: false,
     },
 
     onShow() {
@@ -251,6 +254,119 @@ Page({
 
     async onSignedIn() {
         await getApp().ensureSession();
+        await this.load();
+    },
+
+    onOpenPrivacy() {
+        const panel = this.selectComponent('#privacyPanel');
+        if (panel) panel.openGuide();
+    },
+
+    async onExportData() {
+        if (this.data.exporting || this.data.deleting) return;
+        this.setData({ exporting: true });
+        let result;
+        try {
+            result = await exportAllUserData();
+        } catch (error) {
+            result = { data: null, error: { message: (error && error.message) || '导出失败' } };
+        }
+        this.setData({ exporting: false });
+        if (result.error || !result.data) {
+            wx.showToast({ title: (result.error && result.error.message) || '导出失败', icon: 'none' });
+            return;
+        }
+        const total = totalOf(result.counts);
+        const fileName = 'beisai2066-data-' + dateStr() + '.json';
+        const filePath = wx.env.USER_DATA_PATH + '/' + fileName;
+        try {
+            wx.getFileSystemManager().writeFileSync(filePath, result.data, 'utf8');
+        } catch (error) {
+            this.copyExportText(result.data);
+            return;
+        }
+        wx.showModal({
+            title: '导出成功',
+            content: '共 ' + total + ' 条记录，已生成 ' + fileName + '。可转发保存文件，或复制 JSON 文本。',
+            confirmText: '转发文件',
+            cancelText: '复制文本',
+            success: (res) => {
+                if (res.confirm) {
+                    this.shareExportFile(filePath, fileName, result.data);
+                } else if (res.cancel) {
+                    this.copyExportText(result.data);
+                }
+            },
+        });
+    },
+
+    shareExportFile(filePath, fileName, text) {
+        if (typeof wx.shareFileMessage !== 'function') {
+            this.copyExportText(text);
+            return;
+        }
+        wx.shareFileMessage({
+            filePath: filePath,
+            fileName: fileName,
+            fail: () => this.copyExportText(text),
+        });
+    },
+
+    copyExportText(text) {
+        if (text.length > 100000) {
+            wx.showToast({ title: '数据较大，请使用文件转发', icon: 'none' });
+            return;
+        }
+        wx.setClipboardData({
+            data: text,
+            success: () => wx.showToast({ title: '已复制 JSON 数据', icon: 'success' }),
+            fail: () => wx.showToast({ title: '复制失败，请重试', icon: 'none' }),
+        });
+    },
+
+    onDeleteData() {
+        if (this.data.deleting || this.data.exporting) return;
+        wx.showModal({
+            title: '删除全部数据',
+            content: '将永久删除云端 6 张表中的所有个人记录（个人设置、体重、饮食、运动、日常活动、自定义菜品），不可恢复。建议先导出备份，确定继续？',
+            confirmText: '继续',
+            confirmColor: '#FF5C5C',
+            success: (res) => {
+                if (!res.confirm) return;
+                wx.showModal({
+                    title: '再次确认',
+                    content: '此操作不可撤销。请输入「删除」二字确认：',
+                    editable: true,
+                    placeholderText: '输入 删除',
+                    confirmText: '永久删除',
+                    confirmColor: '#FF5C5C',
+                    success: (confirm) => {
+                        if (confirm.confirm && confirm.content === '删除') {
+                            this.performDeleteAll();
+                        } else if (confirm.confirm) {
+                            wx.showToast({ title: '输入不匹配，已取消', icon: 'none' });
+                        }
+                    },
+                });
+            },
+        });
+    },
+
+    async performDeleteAll() {
+        this.setData({ deleting: true });
+        let result;
+        try {
+            result = await deleteAllUserData();
+        } catch (error) {
+            result = { error: { message: (error && error.message) || '删除失败' } };
+        }
+        this.setData({ deleting: false });
+        if (result.error) {
+            wx.showToast({ title: result.error.message || '删除失败，请重试', icon: 'none' });
+            return;
+        }
+        wx.showToast({ title: '已删除全部数据', icon: 'success' });
+        getApp().resetSession();
         await this.load();
     },
 });

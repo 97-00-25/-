@@ -58,9 +58,16 @@ UI 为深色荧光风格（参考 Keep 结构 + Nike Training Club 黑白荧光�
 
 拍照识图与 AI 活动换算调用云端视觉/文本模型，优先 `hy4.1-flash`，按次消耗模型请求；模型不可用时活动换算自动降级到本地 MET 词典。
 
+## 隐私与数据管理
+
+- 登录前展示《用户隐私保护指引》，对接 `wx.getPrivacySetting` / `wx.onNeedPrivacyAuthorization` 与 `open-type="agreePrivacyAuthorization"`；上线前需在公众平台「设置 → 服务内容声明 → 用户隐私保护指引」完成声明
+- 「统计」页提供「用户隐私保护指引」「导出我的数据」「删除全部数据」：导出覆盖全部 6 张云表的 JSON 文件（可转发保存或复制文本），删除需两次确认并输入「删除」，逐表删除后复查为空
+- 依赖版本已钉死在 `package.json` / `package-lock.json`（`@tencent-ai/workbuddy-cloud-sdk` 固定为 `0.1.4-dev.7a7e653.202612091055`），避免 `dev` 浮动标签导致构建漂移
+
 ## 校验与发布
 
-- 静态校验：`node ../fitness-assets/validate_quick.js`（检查 JS / JSON / WXML / WXSS 语法与包体积）
+- 静态校验：`npm run validate`（检查 JS / JSON / WXML / WXSS 语法、页面与组件引用、深色主题、依赖钉死、密钥扫描与主包体积）
+- 单元测试：`npm test`（内存云表模拟，覆盖消耗计算、数据访问、导出/删除与隐私授权流程）
 - 组件检查：`npx --yes mp-lens lint`
 - 正式发布：微信开发者工具「上传」→ 公众平台「版本管理」→ 提交审核 → 备案与审核均通过后点「发布」
 - ⚠️ 切换为正式 AppID 后，不再通过 WorkBuddy 应用卡「分享 → 更新」发布；代码改动需重新上传并提交审核

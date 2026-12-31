@@ -53,3 +53,14 @@
     font-size: 24rpx;
     color: var(--danger, #FF5C5C);
 }
+
+.login-privacy {
+    display: block;
+    margin-top: 24rpx;
+    font-size: 22rpx;
+    color: var(--text-secondary, #A0A5AA);
+}
+
+.login-privacy-link {
+    color: var(--accent, #C8FF36);
+}

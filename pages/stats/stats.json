@@ -2,7 +2,8 @@
   "navigationBarTitleText": "统计与目标",
   "usingComponents": {
     "login-panel": "../../components/login-panel/login-panel",
-    "profile-setup": "../../components/profile-setup/profile-setup"
+    "profile-setup": "../../components/profile-setup/profile-setup",
+    "privacy-panel": "../../components/privacy-panel/privacy-panel"
   },
   "enablePullDownRefresh": true
 }

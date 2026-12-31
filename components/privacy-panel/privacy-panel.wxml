@@ -1,0 +1,38 @@
+<view class="privacy-mask" wx:if="{{visible}}" catchtouchmove="noop">
+    <view class="privacy-sheet">
+        <view class="privacy-head">
+            <text class="privacy-title">用户隐私保护指引</text>
+            <text class="privacy-version">版本 {{guideVersion}}</text>
+        </view>
+        <scroll-view class="privacy-body" scroll-y>
+            <text class="privacy-lead">「备赛2066」尊重并保护你的个人隐私。本指引说明我们如何收集、使用、存储和处理你的信息。</text>
+
+            <text class="privacy-sub">一、我们收集的信息</text>
+            <text class="privacy-item">1. 账号信息：微信快捷登录所需的代码与账号标识，用于区分不同用户的数据。</text>
+            <text class="privacy-item">2. 身体资料：身高、体重、年龄、性别，用于计算 BMI、基础代谢与热量目标。</text>
+            <text class="privacy-item">3. 记录数据：饮食、运动、日常活动、体重、目标设置与自定义菜品。</text>
+            <text class="privacy-item">4. 图片与文本：你主动拍摄或选取的餐食、器械照片，以及输入的活动描述，仅用于当次识别与换算。</text>
+
+            <text class="privacy-sub">二、信息的使用目的</text>
+            <text class="privacy-item">仅用于提供记录、统计、拍照估热量、器械识别与活动换算等小程序核心功能，不用于广告推送或用户画像。</text>
+
+            <text class="privacy-sub">三、云端处理与第三方服务</text>
+            <text class="privacy-item">数据保存在 WorkBuddy 云服务，按账号权限隔离（仅本人可读写）。拍照识别与活动换算会调用云端视觉/文本模型，图片与描述文本仅提交用于当次识别。除上述必要服务外，我们不会向其他第三方提供你的个人信息，也不会出售你的数据。</text>
+
+            <text class="privacy-sub">四、系统权限</text>
+            <text class="privacy-item">相册与相机仅在你主动使用拍照识别时申请；剪贴板仅在导出数据时由你主动触发。你可以随时在微信设置中关闭相关权限。</text>
+
+            <text class="privacy-sub">五、你的权利与数据管理</text>
+            <text class="privacy-item">在「统计」页可随时查看本指引、导出全部个人数据（JSON 文件）或永久删除全部云端记录。删除后无法恢复，请按需先导出备份。</text>
+
+            <text class="privacy-sub">六、联系与更新</text>
+            <text class="privacy-item">指引如有变更，将在本页更新版本号。如有疑问可通过小程序意见反馈联系开发者。</text>
+        </scroll-view>
+        <view class="privacy-actions">
+            <button class="privacy-link" wx:if="{{hasOfficialContract}}" bindtap="openContract">查看微信官方{{contractName}}</button>
+            <button wx:if="{{hasOfficialContract}}" id="agree-btn" class="privacy-agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onAgree">同意并继续</button>
+            <button wx:else class="privacy-agree" bindtap="onAgree">我已阅读并同意</button>
+            <button class="privacy-disagree" bindtap="onDisagree">暂不同意</button>
+        </view>
+    </view>
+</view>

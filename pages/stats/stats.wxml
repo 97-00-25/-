@@ -116,6 +116,16 @@
                 <text class="day-kcal {{item.over ? 'over' : ''}}">{{item.kcalText}} kcal</text>
             </view>
         </view>
+
+        <view class="card">
+            <text class="section-title">隐私与数据</text>
+            <text class="muted data-note">记录仅存于本人账号云端，按账号隔离。可随时查看隐私指引、导出全部数据或永久删除。</text>
+            <view class="data-actions">
+                <button class="ghost-btn data-btn" bindtap="onOpenPrivacy">用户隐私保护指引</button>
+                <button class="ghost-btn data-btn" loading="{{exporting}}" disabled="{{exporting || deleting}}" bindtap="onExportData">导出我的数据</button>
+                <button class="danger-btn data-btn" loading="{{deleting}}" disabled="{{deleting || exporting}}" bindtap="onDeleteData">删除全部数据</button>
+            </view>
+        </view>
     </view>
 
     <view class="mask" wx:if="{{showProfileEdit}}">
@@ -123,4 +133,5 @@
             <profile-setup mode="edit" initial="{{profileInitial}}" bind:done="onProfileDone" bind:cancel="onProfileCancel" />
         </view>
     </view>
+    <privacy-panel id="privacyPanel" />
 </view>

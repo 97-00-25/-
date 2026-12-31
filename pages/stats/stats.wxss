@@ -200,3 +200,43 @@
     border-radius: 32rpx 32rpx 0 0;
 
 }
+
+.data-note {
+    display: block;
+    line-height: 1.6;
+    margin-bottom: 20rpx;
+}
+
+.data-actions {
+    display: flex;
+    flex-direction: column;
+}
+
+.data-btn {
+    margin-top: 16rpx;
+}
+
+.danger-btn {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 28rpx;
+    text-align: center;
+    background: var(--danger-soft, rgba(255, 92, 92, 0.14));
+    color: var(--danger, #FF5C5C);
+    font-size: 26rpx;
+    font-weight: 600;
+    height: 80rpx;
+    line-height: 80rpx;
+    border-radius: var(--radius-pill, 999rpx);
+}
+
+.danger-btn::after {
+    border: none;
+}
+
+.danger-btn:active {
+    opacity: 0.85;
+}
