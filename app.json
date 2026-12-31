@@ -11,14 +11,16 @@
     "navigationBarBackgroundColor": "#121316",
     "navigationBarTextStyle": "white",
     "backgroundColor": "#121316",
+    "backgroundColorTop": "#121316",
+    "backgroundColorBottom": "#121316",
     "backgroundTextStyle": "light"
   },
   "tabBar": {
     "custom": true,
-    "color": "#8a94a6",
-    "selectedColor": "#2f7d57",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "color": "#A0A5AA",
+    "selectedColor": "#C8FF36",
+    "backgroundColor": "#121316",
+    "borderStyle": "white",
     "list": [
       { "pagePath": "pages/index/index", "text": "今日" },
       { "pagePath": "pages/food/food", "text": "饮食" },

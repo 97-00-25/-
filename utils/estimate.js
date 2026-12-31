@@ -21,7 +21,7 @@ const HOME_COOKING_REFERENCE = '家常菜整盘参考（一盘通常为 2–4 �
 const PREFERRED_MODELS = ['hy4.1-flash', 'glm-5.3-flash', 'deepseek-v4.1-flash', 'auto', 'fast-model'];
 const REQUEST_TIMEOUT_MS = 25000;
 
-let cachedModel = null;
+let cachedModels = null;
 let modelPromise = null;
 
 function num(value, fallback, max) {
@@ -30,36 +30,44 @@ function num(value, fallback, max) {
     return Math.min(max, Math.round(n * 10) / 10);
 }
 
-function pickVisionModel(models) {
+// 可用识图模型按偏好排序：首选在前，其余作 429/网关故障时的备用
+function pickVisionModels(models) {
     const list = Array.isArray(models) ? models : [];
     const usable = list.filter(function (m) {
-        return m && m.disabled !== true && m.supportsImages === true && m.disabledMultimodal !== true;
+        return m && m.id && m.disabled !== true && m.supportsImages === true && m.disabledMultimodal !== true;
     });
-    if (usable.length === 0) return null;
-    for (let i = 0; i < PREFERRED_MODELS.length; i++) {
-        const found = usable.find(function (m) { return m.id === PREFERRED_MODELS[i]; });
-        if (found) return found.id;
-    }
-    return usable[0].id;
+    const ordered = [];
+    PREFERRED_MODELS.forEach(function (id) {
+        if (usable.some(function (m) { return m.id === id; })) ordered.push(id);
+    });
+    usable.forEach(function (m) {
+        if (ordered.indexOf(m.id) === -1) ordered.push(m.id);
+    });
+    return ordered;
 }
 
-async function resolveVisionModel() {
-    if (cachedModel) return cachedModel;
+async function resolveVisionModels() {
+    if (cachedModels) return cachedModels;
     if (modelPromise) return modelPromise;
     modelPromise = (async function () {
         const models = await cloud.llm.models.list();
-        const id = pickVisionModel(models);
-        if (!id) {
+        const ids = pickVisionModels(models);
+        if (ids.length === 0) {
             throw new Error('当前没有可用的识图模型，请在云端控制台开启多模态模型');
         }
-        cachedModel = id;
-        return id;
+        cachedModels = ids;
+        return ids;
     })();
     try {
         return await modelPromise;
     } finally {
         modelPromise = null;
     }
+}
+
+async function resolveVisionModel() {
+    const ids = await resolveVisionModels();
+    return ids[0];
 }
 
 function parseJson(text) {
@@ -166,13 +174,28 @@ function withTimeout(promise, ms) {
     });
 }
 
+function isRateLimitError(err) {
+    const code = String(err && err.error && err.error.code || '');
+    const msg = String(err && (err.message || (err.error && err.error.message)) || '');
+    const status = err && (err.status || err.statusCode || (err.error && err.error.status));
+    return status === 429 || code.indexOf('quota_') === 0 || /\b429\b/.test(msg)
+        || /rate.?limit|too many requests/i.test(msg);
+}
+
+// 换个模型可能就通了的错误：限流/额度、网关与模型侧故障
+function isModelFallbackError(err) {
+    if (isRateLimitError(err)) return true;
+    const code = String(err && err.error && err.error.code || '');
+    return code.indexOf('gateway_') === 0 || code.indexOf('model_') === 0;
+}
+
 function describeError(err) {
     const code = err && err.error && err.error.code;
     const msg = err && (err.message || (err.error && err.error.message)) || '';
+    if (isRateLimitError(err)) return 'AI 识别太频繁或额度不足（429），请等几分钟再试，别连点重新识别';
     if (code === 'capability_disabled') return 'AI 识图未开启，请先在云服务中启用大模型';
     if (code === 'login_required') return '请先登录后再使用拍照估算';
     if (code === 'model_not_granted') return '识图模型未授权，请重新尝试或检查云端模型授权';
-    if (code && code.indexOf('quota_') === 0) return 'AI 额度已用完或请求过于频繁，请稍后再试';
     if (code && code.indexOf('request_') === 0) return '识图请求参数异常：' + msg;
     if (code && (code.indexOf('gateway_') === 0 || code.indexOf('model_') === 0)) return '识图服务暂时不可用，请重试';
     return msg || '识别失败，请重试或手动输入热量';
@@ -212,7 +235,17 @@ async function runVision(model, userContent) {
 }
 
 async function estimateFoodPhoto(base64, brandHint, resolvedModel, dishHint) {
-    const model = resolvedModel || await resolveVisionModel();
+    // 候选模型：调用方预取的首选在前，后面跟备用模型（最多试 3 个）
+    let candidates = resolvedModel ? [resolvedModel] : [];
+    try {
+        const ids = await resolveVisionModels();
+        ids.forEach(function (id) {
+            if (candidates.indexOf(id) === -1) candidates.push(id);
+        });
+    } catch (err) {
+        if (candidates.length === 0) throw err;
+    }
+    candidates = candidates.slice(0, 3);
     const hint = brandHint && brandHint !== '全部' && brandHint !== '自定义'
         ? '可能来自「' + brandHint + '」，如能确认请匹配该品牌单品，否则按实际内容估算。'
         : '按实际内容估算。';
@@ -233,17 +266,30 @@ async function estimateFoodPhoto(base64, brandHint, resolvedModel, dishHint) {
             type: 'image_url',
             image_url: {
                 url: 'data:image/jpeg;base64,' + base64,
-                detail: 'high',
+                // auto 已够看清菜品与瓶身大字，比 high 省额度、少触发 429
+                detail: 'auto',
             },
         },
     ];
 
-    const text = await runVision(model, userContent);
-    const result = normalizePhoto(parseJson(text));
-    if (!result) {
-        throw new Error('未能从图片中识别出具体食物或饮品，可点下方常见饮品快捷选择，或换一张更清晰的照片');
+    let lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+        try {
+            const text = await runVision(candidates[i], userContent);
+            const result = normalizePhoto(parseJson(text));
+            if (result) return result;
+            // 模型回了非 JSON/空结果：还有备用模型就换一个再试
+            lastErr = new Error('未能从图片中识别出具体食物或饮品，可点下方常见饮品快捷选择，或换一张更清晰的照片');
+        } catch (err) {
+            lastErr = err;
+            if (!isModelFallbackError(err)) throw err;
+        }
+        if (i < candidates.length - 1) {
+            // 限流时稍等再换模型，避免连环触发 429
+            await new Promise(function (resolve) { setTimeout(resolve, 800); });
+        }
     }
-    return result;
+    throw lastErr;
 }
 
 // 旧接口兼容：返回第一项作为顶层字段，同时附带 items 数组供多菜品使用
@@ -263,6 +309,7 @@ module.exports = {
     runVision,
     describeError,
     resolveVisionModel,
+    resolveVisionModels,
     normalize: normalizeItem,
     normalizeItem,
     normalizePhoto,
