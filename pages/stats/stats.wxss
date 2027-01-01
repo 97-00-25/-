@@ -246,3 +246,5 @@
 .weekly-grid { margin-top: 10rpx; }
 .weekly-lines { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid var(--border-color, rgba(255,255,255,0.08)); }
 .weekly-line { display: block; font-size: 24rpx; color: var(--text-secondary, #A0A5AA); line-height: 1.7; }
+
+.bar-cheat { background: #B388FF; }

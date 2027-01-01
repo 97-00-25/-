@@ -30,6 +30,7 @@ const {
     itemsFromEstimate,
 } = require('../../utils/photo-portion');
 const { setTabBarVisible, debounce } = require('../../utils/ui');
+const { isCheatDay, toggleCheatDay, getCheatBonus } = require('../../utils/cheat');
 
 const MEAL_TYPES = [
     { type: 'breakfast', label: '早餐' },
@@ -116,6 +117,8 @@ Page({
         todayFat: 0,
         todayCarbs: 0,
         todayAdvice: '',
+        todayCheat: false,
+        cheatBonus: 600,
         showMealDetail: false,
         mealDetail: null,
 
@@ -278,7 +281,10 @@ Page({
         });
         const settings = settingsResult && !settingsResult.error ? settingsResult.data : {};
         const proteinTarget = Number(settings.protein_target_g || 0);
-        const kcalTarget = Number(settings.daily_kcal_target || 0);
+        const todayCheat = isCheatDay(today);
+        const cheatBonus = getCheatBonus();
+        // 放纵餐日目标上浮放纵额度，余量按上浮后算
+        const kcalTarget = Number(settings.daily_kcal_target || 0) + (todayCheat ? cheatBonus : 0);
         let advice = '';
         if (meals.length === 0) {
             advice = '点任意食物可查看营养成分与建议';
@@ -288,6 +294,7 @@ Page({
                 const diff = Math.round(proteinTarget - totalP);
                 parts.push(diff > 0 ? '蛋白还差 ' + diff + ' g' : '蛋白已达标（超 ' + Math.abs(diff) + ' g）');
             }
+            if (todayCheat) parts.push('爽一下 · 放纵餐日，目标已上浮 ' + cheatBonus + ' kcal');
             if (kcalTarget > 0) {
                 const diffK = Math.round(kcalTarget - total);
                 parts.push(diffK > 0 ? '热量余量 ' + diffK + ' kcal' : '已超目标 ' + Math.abs(diffK) + ' kcal');
@@ -314,7 +321,16 @@ Page({
             todayFat: round1(totalF),
             todayCarbs: round1(totalC),
             todayAdvice: advice,
+            todayCheat: todayCheat,
+            cheatBonus: cheatBonus,
         });
+    },
+
+    // 放纵餐按天标记：标记后当天状态变「爽一下」，目标上浮放纵额度
+    async onToggleCheat() {
+        const marked = toggleCheatDay(dateStr());
+        wx.showToast({ title: marked ? '爽一下，今天放纵餐' : '已取消放纵餐', icon: 'none' });
+        await this.load();
     },
 
     // 常用食物一键记：按上次的量记入今天，餐次按当前时间

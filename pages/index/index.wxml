@@ -58,7 +58,8 @@
         </view>
 
         <view class="card workout-strip {{todayWorked ? 'strip-done' : ''}}" bindtap="goWorkout" hover-class="card-hover">
-            <view class="hang-badge" wx:if="{{todayWorked}}"><text>夯</text></view>
+            <view class="hang-badge cheat-badge-home" wx:if="{{todayCheat}}"><text>爽一下</text></view>
+            <view class="hang-badge" wx:elif="{{todayWorked}}"><text>夯</text></view>
             <view class="hang-badge hang-badge-idle" wx:else><text>夯</text></view>
             <view class="strip-main">
                 <text class="strip-title">{{todayWorkoutText}}</text>

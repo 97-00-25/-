@@ -15,6 +15,7 @@ const { estimateDailyBurn } = require('../../utils/activity');
 const { weeklyReport } = require('../../utils/insights');
 const { setTabBarVisible } = require('../../utils/ui');
 const { exportAllUserData, deleteAllUserData, totalOf } = require('../../utils/privacy-data');
+const { cheatDaySet, getCheatBonus, setCheatBonus } = require('../../utils/cheat');
 
 Page({
     data: {
@@ -43,6 +44,7 @@ Page({
         kcalTargetInput: '2100',
         proteinTargetInput: '110',
         targetWeightInput: '75',
+        cheatBonusInput: '600',
         saving: false,
         exporting: false,
         deleting: false,
@@ -123,6 +125,8 @@ Page({
             if (!weightsByDate[row.log_date]) weightsByDate[row.log_date] = Number(row.weight_kg);
         });
 
+        const cheatDays = cheatDaySet();
+        const cheatBonus = getCheatBonus();
         const days = [];
         let sumKcal = 0;
         let sumProtein = 0;
@@ -138,13 +142,15 @@ Page({
             sumProtein += protein;
             if (kcal > maxKcal) maxKcal = kcal;
             const parts = d.split('-');
+            const cheat = !!cheatDays[d];
             days.push({
                 key: d,
+                cheat: cheat,
                 dateLabel: Number(parts[1]) + '/' + Number(parts[2]),
                 kcalText: String(kcal),
                 proteinText: String(protein),
                 weightText: weightsByDate[d] ? String(round1(weightsByDate[d])) : '',
-                over: kcal > kcalTarget,
+                over: kcal > kcalTarget + (cheat ? cheatBonus : 0),
                 heightPct: Math.max(4, Math.round(kcal / maxKcal * 100)),
             });
         }
@@ -171,6 +177,8 @@ Page({
             workouts: workoutsResult.data,
             kcalTarget: kcalTarget,
             proteinTarget: settings.protein_target_g,
+            cheatDays: cheatDays,
+            cheatBonus: cheatBonus,
         });
 
         this.setData({
@@ -208,6 +216,7 @@ Page({
             kcalTargetInput: String(kcalTarget),
             proteinTargetInput: String(settings.protein_target_g),
             targetWeightInput: String(round1(settings.target_weight_kg)),
+            cheatBonusInput: String(cheatBonus),
         });
     },
 
@@ -232,6 +241,12 @@ Page({
             wx.showToast({ title: '目标体重应在 30–250 kg', icon: 'none' });
             return;
         }
+        const cheatBonus = Number(this.data.cheatBonusInput);
+        if (!Number.isFinite(cheatBonus) || cheatBonus < 0 || cheatBonus > 3000) {
+            wx.showToast({ title: '放纵额度应在 0–3000 kcal', icon: 'none' });
+            return;
+        }
+        setCheatBonus(cheatBonus);
         this.setData({ saving: true });
         const { error } = await saveSettings({
             daily_kcal_target: Math.round(kcal),

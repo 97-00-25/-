@@ -308,6 +308,10 @@ function weeklyReport(input) {
             lastWeight: weights.length > 0 ? Number(weights[weights.length - 1].weight_kg) : null,
         };
     };
+    const cheatDays = opts.cheatDays || {};
+    const cheatBonus = Number(opts.cheatBonus || 0);
+    let cheatCount = 0;
+    Object.keys(cheatDays).forEach(function (d) { if (cheatDays[d] && inRange(d, -6, 0)) cheatCount++; });
     const cur = summarize(-6, 0);
     const prev = summarize(-13, -7);
     const weightDelta = cur.lastWeight !== null && prev.lastWeight !== null
@@ -320,19 +324,24 @@ function weeklyReport(input) {
         + (cur.volume > 0 ? ' · 总容量 ' + cur.volume.toLocaleString() + ' kg' : '')
         + (prev.workoutDays > 0 ? '（上周 ' + prev.workoutDays + ' 天）' : ''));
     if (cur.mealDays > 0) {
+        const effectiveAvgTarget = kcalTarget + (cur.mealDays > 0 ? Math.round(cheatCount * cheatBonus / cur.mealDays) : 0);
         lines.push('日均摄入 ' + cur.avgKcal + ' kcal'
-            + (kcalTarget > 0 ? '，' + (cur.avgKcal <= kcalTarget ? '在目标内' : '超目标 ' + (cur.avgKcal - kcalTarget) + ' kcal') : '')
+            + (kcalTarget > 0 ? '，' + (cur.avgKcal <= effectiveAvgTarget ? '在目标内' : '超目标 ' + (cur.avgKcal - effectiveAvgTarget) + ' kcal') : '')
             + (prev.avgKcal > 0 ? '（上周 ' + prev.avgKcal + '）' : ''));
         lines.push('日均蛋白 ' + cur.avgProtein + ' g'
             + (proteinTarget > 0 ? (cur.avgProtein >= proteinTarget ? '，已达标' : '，还差 ' + round1(proteinTarget - cur.avgProtein) + ' g') : ''));
     } else {
         lines.push('这周还没记饮食，摄入没法算');
     }
+    if (cheatCount > 0) {
+        lines.push('本周放纵餐 ' + cheatCount + ' 次（爽一下），放纵日不计超标');
+    }
     if (weightDelta !== null) {
         lines.push('体重 ' + (weightDelta > 0 ? '+' : '') + weightDelta + ' kg（对比上周）');
     }
     return {
         current: cur,
+        cheatCount: cheatCount,
         previous: prev,
         weightDelta: weightDelta,
         weightDeltaText: weightDelta === null ? '--' : (weightDelta > 0 ? '+' : '') + weightDelta,

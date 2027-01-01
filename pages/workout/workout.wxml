@@ -26,13 +26,14 @@
             <view class="day-grid">
                 <view wx:for="{{days}}" wx:key="key" class="day-cell {{item.inMonth ? '' : 'day-empty'}} {{item.isToday ? 'day-today' : ''}} {{item.isSelected ? 'day-selected' : ''}}" data-date="{{item.date}}" bindtap="onDayTap">
                     <text wx:if="{{item.inMonth}}" class="day-num">{{item.day}}</text>
-                    <view wx:if="{{item.worked}}" class="hang-badge"><text>夯</text></view>
+                    <view wx:if="{{item.cheat}}" class="hang-badge cheat-badge-cal"><text>爽一下</text></view>
+                    <view wx:elif="{{item.worked}}" class="hang-badge"><text>夯</text></view>
                 </view>
             </view>
             <view class="cal-foot">
                 <view class="legend">
                     <view class="hang-badge legend-badge"><text>夯</text></view>
-                    <text class="muted">当天有运动打卡</text>
+                    <text class="muted">当天有运动打卡；紫色「爽一下」为放纵餐日</text>
                 </view>
                 <text class="link-btn" bindtap="onTodayTap">回到今天</text>
             </view>

@@ -114,12 +114,12 @@
                 <view wx:for="{{bars}}" wx:key="key" class="bar-col">
                     <text class="bar-val">{{item.kcalText}}</text>
                     <view class="bar-wrap">
-                        <view class="bar {{item.over ? 'bar-over' : ''}}" style="height: {{item.heightPct}}%"></view>
+                        <view class="bar {{item.cheat ? 'bar-cheat' : (item.over ? 'bar-over' : '')}}" style="height: {{item.heightPct}}%"></view>
                     </view>
                     <text class="bar-date">{{item.dateLabel}}</text>
                 </view>
             </view>
-            <text class="muted chart-note">绿色为达标，橙色表示超过目标 {{kcalTarget}} kcal</text>
+            <text class="muted chart-note">绿色为达标，橙色表示超过目标 {{kcalTarget}} kcal，紫色为放纵餐日（爽一下，不计超标）</text>
         </view>
 
         <view class="card">
@@ -129,6 +129,8 @@
             <text class="link-btn" wx:if="{{suggestedKcal}}" bindtap="applySuggestedKcal">按今日消耗设为 {{suggestedKcal}} kcal</text>
             <text class="field-label">每日蛋白质目标 (g)</text>
             <input class="field" type="number" value="{{proteinTargetInput}}" bindinput="onInput" data-key="proteinTargetInput" />
+            <text class="field-label">放纵餐额度 (kcal，放纵日目标上浮)</text>
+            <input class="field" type="number" value="{{cheatBonusInput}}" bindinput="onInput" data-key="cheatBonusInput" />
             <text class="field-label">目标体重 (kg)</text>
             <input class="field" type="digit" value="{{targetWeightInput}}" bindinput="onInput" data-key="targetWeightInput" />
             <button class="primary-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="saveTargets">保存目标</button>
@@ -141,7 +143,7 @@
                     <text class="day-date">{{item.dateLabel}}</text>
                     <text class="day-sub">蛋白 {{item.proteinText}} g{{item.weightText ? ' · 体重 ' + item.weightText + ' kg' : ''}}</text>
                 </view>
-                <text class="day-kcal {{item.over ? 'over' : ''}}">{{item.kcalText}} kcal</text>
+                <text class="day-kcal {{item.over ? 'over' : ''}}">{{item.kcalText}} kcal{{item.cheat ? ' · 爽一下' : ''}}</text>
             </view>
         </view>
 

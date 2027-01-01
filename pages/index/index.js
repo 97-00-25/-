@@ -13,6 +13,7 @@ const {
 } = require('../../utils/data');
 const { estimateDailyBurn } = require('../../utils/activity');
 const { setTabBarVisible } = require('../../utils/ui');
+const { isCheatDay, getCheatBonus } = require('../../utils/cheat');
 
 Page({
     data: {
@@ -45,6 +46,7 @@ Page({
         deltaClass: '',
         targetWeightText: '',
         todayWorked: false,
+        todayCheat: false,
         todayWorkoutText: '',
         todayWorkoutKcal: 0,
         todayActivityKcal: 0,
@@ -135,9 +137,13 @@ Page({
         workouts.forEach(function (row) {
             todayWorkoutMin += Number(row.duration_min || 0);
         });
-        const todayWorkoutText = todayWorkoutMin > 0
-            ? '今日已夯 · ' + Math.round(todayWorkoutMin) + ' 分钟'
-            : '今天还没运动打卡';
+        const todayCheat = isCheatDay(today);
+        const cheatBonus = getCheatBonus();
+        const todayWorkoutText = todayCheat
+            ? '爽一下 · 放纵餐日，目标上浮 ' + cheatBonus + ' kcal'
+            : (todayWorkoutMin > 0
+                ? '今日已夯 · ' + Math.round(todayWorkoutMin) + ' 分钟'
+                : '今天还没运动打卡');
         const parts = today.split('-');
         const latestWeight = weights.length > 0 ? Number(weights[0].weight_kg) : null;
         const activities = activitiesResult.data || [];
@@ -163,6 +169,8 @@ Page({
         );
         // 可摄入目标取固定目标与建议摄入的较大值，运动多时不被固定值卡住
         kcalTarget = Math.max(Number(kcalTarget) || 0, Number(burn.suggestedKcal) || 0);
+        // 放纵餐日再上浮放纵额度
+        if (todayCheat) kcalTarget += cheatBonus;
         kcalPct = kcalTarget > 0 ? Math.min(100, Math.round(totalKcal / kcalTarget * 100)) : 0;
         kcalOver = totalKcal > kcalTarget;
         kcalTip = kcalOver
@@ -199,6 +207,7 @@ Page({
             deltaClass: deltaClass,
             targetWeightText: String(round1(settings.target_weight_kg)),
             todayWorked: workouts.length > 0,
+            todayCheat: todayCheat,
             todayWorkoutText: todayWorkoutText,
             todayWorkoutKcal: burn.workoutKcal,
             todayActivityKcal: activityKcal,

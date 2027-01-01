@@ -1167,3 +1167,5 @@
 .set-btn-row .add-set-btn { flex: 1; }
 .finish-set-btn { color: var(--brand-600, #C8FF36); font-weight: 700; }
 .form-cues { display: block; font-size: 22rpx; color: var(--text-secondary, #A0A5AA); margin: 4rpx 0 8rpx; line-height: 1.5; }
+
+.cheat-badge-cal { width: auto; min-width: 44rpx; padding: 0 8rpx; border-radius: 999rpx; background: #B388FF; color: #121316; font-size: 20rpx; }

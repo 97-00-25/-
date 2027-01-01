@@ -110,6 +110,11 @@
                 <text class="section-title">今日已记录</text>
                 <text class="muted">{{todayTotalKcal}} kcal</text>
             </view>
+            <view class="cheat-row">
+                <view class="cheat-badge {{todayCheat ? 'cheat-on' : ''}}"><text>{{todayCheat ? '爽一下' : '夯'}}</text></view>
+                <text class="muted cheat-tip">{{todayCheat ? '放纵餐日，目标已上浮 ' + cheatBonus + ' kcal' : '今天吃放纵餐了？标记后目标上浮 ' + cheatBonus + ' kcal'}}</text>
+                <text class="link-btn cheat-btn" bindtap="onToggleCheat">{{todayCheat ? '取消放纵餐' : '标记放纵餐'}}</text>
+            </view>
             <view wx:if="{{todayMeals.length === 0}}" class="empty-line">
                 <text class="muted">点击上方菜品即可记录</text>
             </view>

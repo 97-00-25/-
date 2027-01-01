@@ -21,6 +21,7 @@ const { estimateActivity, intensityLabel } = require('../../utils/activity-ai');
 const { recognizeEquipmentFromBase64, describeError: describeEquipError } = require('../../utils/equipment-ai');
 const { resolveVisionModel, isRateLimitError } = require('../../utils/estimate');
 const { setTabBarVisible, debounce } = require('../../utils/ui');
+const { cheatDaySet } = require('../../utils/cheat');
 const {
     workoutStore,
     activityStore,
@@ -66,6 +67,7 @@ function bodyViewOf(input) {
 }
 
 function buildCalendar(year, month, workoutMap, today, selectedDate) {
+    const cheatDays = cheatDaySet();
     const first = new Date(year, month - 1, 1);
     const offset = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month, 0).getDate();
@@ -81,6 +83,7 @@ function buildCalendar(year, month, workoutMap, today, selectedDate) {
             day: d,
             inMonth: true,
             worked: !!workoutMap[date],
+            cheat: !!cheatDays[date],
             workoutCount: workoutMap[date] || 0,
             isToday: date === today,
             isSelected: date === selectedDate,
