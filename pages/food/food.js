@@ -17,7 +17,10 @@ const {
     restoreAuth,
     loadSettings,
     listMealsByDate,
+    listMealsSince,
+    shiftDate,
 } = require('../../utils/data');
+const { frequentFoods, mealsOnDate } = require('../../utils/insights');
 const { estimateFoodPhoto, describeError, resolveVisionModel } = require('../../utils/estimate');
 const {
     PHOTO_RATIO_PRESETS,
@@ -167,6 +170,10 @@ Page({
         photoMealType: 'lunch',
         photoSaveLibrary: false,
         quickDrinks: QUICK_DRINKS,
+        frequentFoods: [],
+        yesterdayCount: 0,
+        yesterdayKcal: 0,
+        yesterdayText: '',
         lastPhotoAt: 0,
         saving: false,
     },
@@ -223,9 +230,10 @@ Page({
         // 页面加载时预热识图模型，首次拍照免去等待模型列表
         resolveVisionModel().catch(function () {});
         const today = dateStr();
-        const [result, settingsResult] = await Promise.all([
+        const [result, settingsResult, recentResult] = await Promise.all([
             listMealsByDate(today),
             loadSettings(),
+            listMealsSince(shiftDate(today, -30)),
         ]);
         if (result.error) {
             wx.showToast({ title: '读取记录失败', icon: 'none' });
@@ -287,7 +295,19 @@ Page({
             parts.push('点记录可看明细与建议');
             advice = parts.join(' · ');
         }
+        const recentMeals = recentResult && !recentResult.error ? (recentResult.data || []) : [];
+        const yesterdayRows = mealsOnDate(recentMeals, shiftDate(today, -1));
+        const yesterdayKcal = Math.round(yesterdayRows.reduce(function (a, r) { return a + Number(r.kcal || 0); }, 0));
+        this._yesterdayMeals = yesterdayRows;
         this.setData({
+            frequentFoods: frequentFoods(recentMeals, 8).map(function (item) {
+                return Object.assign({}, item, { icon: iconOf(item.brand) });
+            }),
+            yesterdayCount: yesterdayRows.length,
+            yesterdayKcal: yesterdayKcal,
+            yesterdayText: yesterdayRows.length > 0
+                ? '昨天记了 ' + yesterdayRows.length + ' 项 · ' + yesterdayKcal + ' kcal，整份复制到今天'
+                : '',
             todayMeals: meals,
             todayTotalKcal: Math.round(total),
             todayProtein: round1(totalP),
@@ -295,6 +315,75 @@ Page({
             todayCarbs: round1(totalC),
             todayAdvice: advice,
         });
+    },
+
+    // 常用食物一键记：按上次的量记入今天，餐次按当前时间
+    async onFrequentTap(event) {
+        if (this.data.saving) return;
+        const key = event.currentTarget.dataset.key;
+        const item = this.data.frequentFoods.find(function (x) { return x.key === key; });
+        if (!item) return;
+        this.setData({ saving: true });
+        const { error } = await mealStore.create({
+            log_date: dateStr(),
+            meal_type: defaultMealType(),
+            brand: item.brand,
+            food_name: item.food_name,
+            quantity: item.quantity,
+            kcal: round1(item.kcal),
+            protein_g: round1(item.protein_g),
+            fat_g: round1(item.fat_g),
+            carbs_g: round1(item.carbs_g),
+        });
+        this.setData({ saving: false });
+        if (error) {
+            wx.showToast({ title: error.message || '保存失败', icon: 'none' });
+            return;
+        }
+        wx.showToast({ title: '已记 ' + item.food_name, icon: 'success' });
+        await this.refreshToday();
+    },
+
+    onCopyYesterday() {
+        const rows = this._yesterdayMeals || [];
+        if (rows.length === 0 || this.data.saving) return;
+        const self = this;
+        wx.showModal({
+            title: '复制昨天一餐',
+            content: '把昨天 ' + rows.length + ' 项（共 ' + this.data.yesterdayKcal + ' kcal）按原餐次复制到今天？',
+            confirmText: '复制',
+            success(res) {
+                if (res.confirm) self.copyYesterdayMeals(rows);
+            },
+        });
+    },
+
+    async copyYesterdayMeals(rows) {
+        this.setData({ saving: true });
+        const today = dateStr();
+        let failed = 0;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const { error } = await mealStore.create({
+                log_date: today,
+                meal_type: row.meal_type,
+                brand: row.brand,
+                food_name: row.food_name,
+                quantity: Number(row.quantity || 1),
+                kcal: round1(row.kcal),
+                protein_g: round1(row.protein_g),
+                fat_g: round1(row.fat_g),
+                carbs_g: round1(row.carbs_g),
+                note: row.note || '',
+            });
+            if (error) failed++;
+        }
+        this.setData({ saving: false });
+        wx.showToast({
+            title: failed > 0 ? '复制成功 ' + (rows.length - failed) + ' 项，失败 ' + failed + ' 项' : '已复制昨天 ' + rows.length + ' 项',
+            icon: failed > 0 ? 'none' : 'success',
+        });
+        await this.refreshToday();
     },
 
     onTodayMealTap(event) {

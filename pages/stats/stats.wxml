@@ -80,6 +80,34 @@
             </view>
         </view>
 
+        <view class="card" wx:if="{{weeklyLines.length > 0}}">
+            <view class="list-head">
+                <text class="section-title">本周周报</text>
+                <text class="muted">近 7 天 vs 上周</text>
+            </view>
+            <text class="weekly-headline">{{weeklyHeadline}}</text>
+            <view class="metric-grid weekly-grid">
+                <view class="metric">
+                    <text class="metric-label">训练</text>
+                    <text class="metric-value">{{weeklyWorkoutDays}}</text>
+                    <text class="metric-unit">天 · {{weeklyMinutes}} 分钟</text>
+                </view>
+                <view class="metric">
+                    <text class="metric-label">日均摄入</text>
+                    <text class="metric-value">{{weeklyAvgKcal}}</text>
+                    <text class="metric-unit">kcal</text>
+                </view>
+                <view class="metric">
+                    <text class="metric-label">体重变化</text>
+                    <text class="metric-value">{{weeklyWeightDeltaText}}</text>
+                    <text class="metric-unit">kg</text>
+                </view>
+            </view>
+            <view class="weekly-lines">
+                <text wx:for="{{weeklyLines}}" wx:key="*this" class="weekly-line">· {{item}}</text>
+            </view>
+        </view>
+
         <view class="card" wx:if="{{bars.length > 0}}">
             <text class="section-title">每日热量</text>
             <view class="chart">

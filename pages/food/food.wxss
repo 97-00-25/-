@@ -1057,3 +1057,14 @@
     font-weight: 700;
     color: var(--brand-600, #C8FF36);
 }
+
+/* 常用食物一键记 / 复制昨天 */
+.frequent-tip { display: block; font-size: 21rpx; margin-top: 8rpx; line-height: 1.5; }
+.frequent-list { margin-top: 14rpx; }
+.frequent-item { display: flex; align-items: center; padding: 16rpx 18rpx; margin-bottom: 10rpx; border-radius: 16rpx; background: var(--bg-card, #23262C); }
+.frequent-icon { width: 56rpx; height: 56rpx; border-radius: 12rpx; margin-right: 16rpx; }
+.frequent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.frequent-name { font-size: 27rpx; font-weight: 600; color: var(--text-primary, #F5F5F0); }
+.frequent-meta { font-size: 21rpx; margin-top: 2rpx; }
+.frequent-kcal { font-size: 24rpx; font-weight: 700; color: var(--text-primary, #F5F5F0); margin-right: 14rpx; }
+.frequent-add { font-size: 24rpx; font-weight: 700; color: #121316; background: var(--brand-600, #C8FF36); padding: 8rpx 18rpx; border-radius: 999rpx; }

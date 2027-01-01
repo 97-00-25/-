@@ -240,3 +240,9 @@
 .danger-btn:active {
     opacity: 0.85;
 }
+
+/* 本周周报 */
+.weekly-headline { display: block; font-size: 30rpx; font-weight: 700; color: var(--brand-600, #C8FF36); margin: 12rpx 0 6rpx; }
+.weekly-grid { margin-top: 10rpx; }
+.weekly-lines { margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid var(--border-color, rgba(255,255,255,0.08)); }
+.weekly-line { display: block; font-size: 24rpx; color: var(--text-secondary, #A0A5AA); line-height: 1.7; }

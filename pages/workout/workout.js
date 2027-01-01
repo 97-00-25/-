@@ -15,6 +15,8 @@ const {
     calcStrengthVolume,
 } = require('../../utils/equipment');
 const { calcMuscleIntensity } = require('../../utils/muscle-intensity');
+const { lastPerformance, detectPrs, recoveryHints, streakInfo } = require('../../utils/insights');
+const { formCuesFor } = require('../../utils/form-cues');
 const { estimateActivity, intensityLabel } = require('../../utils/activity-ai');
 const { recognizeEquipmentFromBase64, describeError: describeEquipError } = require('../../utils/equipment-ai');
 const { resolveVisionModel, isRateLimitError } = require('../../utils/estimate');
@@ -167,6 +169,18 @@ Page({
         equipPhotoElapsedText: '',
         lastEquipPhotoAt: 0,
         equipRetryWaitSec: 0,
+        recoveryItems: [],
+        recoverySuggestion: '',
+        streakCurrent: 0,
+        streakLongest: 0,
+        streakTotalDays: 0,
+        streakBadges: [],
+        streakNextText: '',
+        restPresets: [60, 90, 120, 180],
+        restSeconds: 90,
+        restLeft: 0,
+        restRunning: false,
+        restText: '01:30',
     },
 
     onShow() {
@@ -232,7 +246,18 @@ Page({
         // 一年记录只放实例变量，不进 setData，避免大数组跨线程传输拖慢页面
         this._workoutMap = map;
         this._allWorkouts = rows;
+        const recovery = recoveryHints(rows, today);
+        const streak = streakInfo(rows, today);
         this.setData({
+            recoveryItems: recovery.items,
+            recoverySuggestion: recovery.suggestion,
+            streakCurrent: streak.current,
+            streakLongest: streak.longest,
+            streakTotalDays: streak.totalDays,
+            streakBadges: streak.badges,
+            streakNextText: streak.nextBadge
+                ? '再连夯 ' + streak.nextBadgeGap + ' 天解锁「' + streak.nextBadge.label + '」'
+                : '徽章已全部解锁',
             today: today,
             todayActivities: todayActivities,
             todayActivityKcal: todayActivityKcal,
@@ -247,6 +272,84 @@ Page({
             this.refreshEquipment();
             this.updateEstimate();
         });
+    },
+
+    // 给力量动作挂上次数据对照；新建时用上次第一组预填，改起来更快
+    withLastPerformance(exercise, logDate, excludeId, prefill) {
+        const last = lastPerformance(this._allWorkouts || [], exercise.name, logDate || this.data.today, excludeId || '');
+        exercise.lastText = last ? last.text : '第一次记这个动作，填完就是你的基准';
+        exercise.formCues = formCuesFor(exercise.name, exercise.muscles, exercise.category);
+        if (prefill && last && last.sets.length > 0) {
+            exercise.sets = [newSet(last.sets[0].kg, last.sets[0].reps)];
+        }
+        return exercise;
+    },
+
+    formatRest(seconds) {
+        const total = Math.max(0, Math.round(seconds));
+        return pad(Math.floor(total / 60)) + ':' + pad(total % 60);
+    },
+
+    startRest(seconds) {
+        const total = Number(seconds) || this.data.restSeconds || 90;
+        this.stopRestTimer();
+        this._restEndAt = Date.now() + total * 1000;
+        this.setData({ restSeconds: total, restLeft: total, restRunning: true, restText: this.formatRest(total) });
+        this._restTimer = setInterval(() => {
+            const left = Math.ceil((this._restEndAt - Date.now()) / 1000);
+            if (left <= 0) {
+                this.stopRestTimer();
+                this.setData({ restLeft: 0, restRunning: false, restText: '00:00' });
+                if (wx.vibrateLong) wx.vibrateLong();
+                wx.showToast({ title: '休息结束，下一组', icon: 'none', duration: 2000 });
+                return;
+            }
+            if (left !== this.data.restLeft) {
+                this.setData({ restLeft: left, restText: this.formatRest(left) });
+            }
+        }, 250);
+    },
+
+    stopRestTimer() {
+        if (this._restTimer) {
+            clearInterval(this._restTimer);
+            this._restTimer = null;
+        }
+    },
+
+    onRestPreset(event) {
+        const seconds = Number(event.currentTarget.dataset.sec);
+        if (!seconds) return;
+        if (this.data.restRunning) {
+            this.startRest(seconds);
+        } else {
+            this.setData({ restSeconds: seconds, restLeft: 0, restText: this.formatRest(seconds) });
+        }
+    },
+
+    onRestToggle() {
+        if (this.data.restRunning) {
+            const left = Math.max(0, Math.ceil((this._restEndAt - Date.now()) / 1000));
+            this.stopRestTimer();
+            this.setData({ restRunning: false, restLeft: left, restText: this.formatRest(left) });
+        } else if (this.data.restLeft > 0) {
+            this.startRest(this.data.restLeft);
+        } else {
+            this.startRest(this.data.restSeconds);
+        }
+    },
+
+    onRestReset() {
+        this.stopRestTimer();
+        this.setData({ restRunning: false, restLeft: 0, restText: this.formatRest(this.data.restSeconds) });
+    },
+
+    onHide() {
+        // 切走页面不杀计时，回来继续看；只在关闭记录面板/卸载时停
+    },
+
+    onUnload() {
+        this.stopRestTimer();
     },
 
     refreshCalendar() {
@@ -426,13 +529,13 @@ Page({
             const eq = findEquipment(presetName);
             if (eq) {
                 if (eq.strength) {
-                    strengthExercises.push({
+                    strengthExercises.push(this.withLastPerformance({
                         name: eq.name,
                         met: eq.met,
                         muscles: eq.muscles,
                         icon: eq.icon,
                         sets: [newSet()],
-                    });
+                    }, this.data.selectedDate || this.data.today, '', true));
                 } else {
                     pickedCardio.push({ name: eq.name, met: eq.met, icon: eq.icon });
                 }
@@ -522,6 +625,7 @@ Page({
     },
 
     closeLog() {
+        this.onRestReset();
         setTabBarVisible(this, true);
         this.setData({ showLogSheet: false, editingId: '' });
     },
@@ -546,7 +650,7 @@ Page({
             const eq = findEquipment(name);
             if (eq && eq.strength) {
                 const saved = setsByName[name] || [];
-                strengthExercises.push({
+                strengthExercises.push(this.withLastPerformance({
                     name: eq.name,
                     met: eq.met,
                     muscles: eq.muscles,
@@ -554,7 +658,7 @@ Page({
                     sets: saved.length > 0
                         ? saved.map(function (s) { return newSet(s.kg, s.reps); })
                         : [newSet()],
-                });
+                }, row.log_date, row.id, false));
             } else {
                 pickedCardio.push({ name: name, met: eq ? eq.met : 0, icon: iconOfName(name) });
             }
@@ -637,13 +741,13 @@ Page({
             if (pos >= 0) {
                 list.splice(pos, 1);
             } else {
-                list.push({
+                list.push(this.withLastPerformance({
                     name: item.name,
                     met: item.met,
                     muscles: item.muscles,
                     icon: item.icon,
                     sets: [newSet()],
-                });
+                }, this.data.logDate || this.data.today, this.data.editingId, true));
             }
             this.setData({ strengthExercises: list }, () => {
                 this.refreshEquipment();
@@ -701,6 +805,12 @@ Page({
         const last = sets[sets.length - 1] || { kg: '', reps: '12' };
         sets.push(newSet(last.kg, last.reps));
         this.setData({ ['strengthExercises[' + ex + '].sets']: sets }, () => this.updateEstimate());
+    },
+
+    onFinishSet(event) {
+        this.onAddSet(event);
+        this.startRest(this.data.restSeconds);
+        wx.showToast({ title: '组间休息 ' + this.data.restSeconds + ' 秒', icon: 'none', duration: 1200 });
     },
 
     onRemoveSet(event) {
@@ -796,6 +906,7 @@ Page({
             }
             normalized.push({ name: ex.name, muscles: ex.muscles || [], sets: sets });
         }
+        const prs = detectPrs(this._allWorkouts || [], normalized, this.data.editingId);
         this.setData({ saving: true });
         const allNames = cardio.map(function (x) { return x.name; })
             .concat(normalized.map(function (x) { return x.name; }));
@@ -817,8 +928,26 @@ Page({
             wx.showToast({ title: error.message || '保存失败', icon: 'none' });
             return;
         }
-        wx.showToast({ title: editingId ? '已保存修改' : '今日已夯，已记录', icon: 'success' });
+        this.onRestReset();
         await this.load();
+        const streak = streakInfo(this._allWorkouts || [], this.data.today);
+        const hitBadge = !editingId && logDate === this.data.today
+            ? streak.badges.find(function (b) { return b.days === streak.current; })
+            : null;
+        if (prs.length > 0 || hitBadge) {
+            const lines = prs.map(function (pr) {
+                return pr.name + '：' + pr.beforeKg + 'kg → ' + pr.nowKg + 'kg，新纪录';
+            });
+            if (hitBadge) lines.push('连续打卡 ' + streak.current + ' 天，解锁「' + hitBadge.label + '」');
+            wx.showModal({
+                title: prs.length > 0 ? 'PR 刷新了' : '连续打卡达成',
+                content: lines.join('\n'),
+                showCancel: false,
+                confirmText: '夯',
+            });
+        } else {
+            wx.showToast({ title: editingId ? '已保存修改' : '今日已夯，已记录', icon: 'success' });
+        }
         if (editingId && logDate !== this.data.selectedDate) {
             const parts = logDate.split('-');
             this.setData({

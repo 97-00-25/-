@@ -12,6 +12,7 @@ const {
     listActivitiesByDate,
 } = require('../../utils/data');
 const { estimateDailyBurn } = require('../../utils/activity');
+const { weeklyReport } = require('../../utils/insights');
 const { setTabBarVisible } = require('../../utils/ui');
 const { exportAllUserData, deleteAllUserData, totalOf } = require('../../utils/privacy-data');
 
@@ -45,6 +46,12 @@ Page({
         saving: false,
         exporting: false,
         deleting: false,
+        weeklyHeadline: '',
+        weeklyLines: [],
+        weeklyWorkoutDays: 0,
+        weeklyMinutes: 0,
+        weeklyAvgKcal: 0,
+        weeklyWeightDeltaText: '--',
     },
 
     onShow() {
@@ -69,11 +76,12 @@ Page({
         if (!session) return;
         const today = dateStr();
         const startDate = shiftDate(today, -6);
+        const startDate14 = shiftDate(today, -13);
         const [mealsResult, weightsResult, settingsResult, workoutsResult, activitiesResult] = await Promise.all([
-            listMealsSince(startDate),
-            listWeightsSince(startDate),
+            listMealsSince(startDate14),
+            listWeightsSince(startDate14),
             loadSettings(),
-            listWorkoutsSince(today),
+            listWorkoutsSince(startDate14),
             listActivitiesByDate(today),
         ]);
         if (mealsResult.error || weightsResult.error || settingsResult.error || workoutsResult.error || activitiesResult.error) {
@@ -100,8 +108,10 @@ Page({
             Math.round(activityKcal),
             Math.round(activityMinutes)
         );
+        const meals7 = mealsResult.data.filter(function (row) { return row.log_date >= startDate; });
+        const weights7 = weightsResult.data.filter(function (row) { return row.log_date >= startDate; });
         const byDate = {};
-        mealsResult.data.forEach(function (row) {
+        meals7.forEach(function (row) {
             const d = row.log_date;
             if (!byDate[d]) byDate[d] = { kcal: 0, protein: 0, count: 0 };
             byDate[d].kcal += Number(row.kcal || 0);
@@ -109,7 +119,7 @@ Page({
             byDate[d].count += 1;
         });
         const weightsByDate = {};
-        weightsResult.data.forEach(function (row) {
+        weights7.forEach(function (row) {
             if (!weightsByDate[row.log_date]) weightsByDate[row.log_date] = Number(row.weight_kg);
         });
 
@@ -142,15 +152,30 @@ Page({
 
         let weightDelta = '--';
         let weightDeltaClass = '';
-        if (weightsResult.data.length >= 2) {
-            const diff = round1(Number(weightsResult.data[0].weight_kg) - Number(weightsResult.data[weightsResult.data.length - 1].weight_kg));
+        if (weights7.length >= 2) {
+            const diff = round1(Number(weights7[0].weight_kg) - Number(weights7[weights7.length - 1].weight_kg));
             weightDelta = (diff > 0 ? '+' : '') + diff;
             weightDeltaClass = diff > 0 ? 'delta-up' : (diff < 0 ? 'delta-down' : '');
-        } else if (weightsResult.data.length === 1) {
+        } else if (weights7.length === 1) {
             weightDelta = '0.0';
         }
 
+        const weekly = weeklyReport({
+            today: today,
+            meals: mealsResult.data,
+            weights: weightsResult.data,
+            workouts: workoutsResult.data,
+            kcalTarget: kcalTarget,
+            proteinTarget: settings.protein_target_g,
+        });
+
         this.setData({
+            weeklyHeadline: weekly ? weekly.headline : '',
+            weeklyLines: weekly ? weekly.lines : [],
+            weeklyWorkoutDays: weekly ? weekly.current.workoutDays : 0,
+            weeklyMinutes: weekly ? weekly.current.minutes : 0,
+            weeklyAvgKcal: weekly ? weekly.current.avgKcal : 0,
+            weeklyWeightDeltaText: weekly ? weekly.weightDeltaText : '--',
             bmiText: settings.bmi ? String(round1(settings.bmi)) : '',
             bmiLabel: bmiInfo.label,
             bmiClass: bmiInfo.bmiClass,

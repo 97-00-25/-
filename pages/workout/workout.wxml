@@ -38,6 +38,36 @@
             </view>
         </view>
 
+        <view class="card" wx:if="{{recoveryItems.length > 0}}">
+            <view class="list-head">
+                <text class="section-title">部位恢复提示</text>
+                <text class="muted">按上次练的间隔算</text>
+            </view>
+            <text class="recovery-suggestion" wx:if="{{recoverySuggestion}}">{{recoverySuggestion}}</text>
+            <view class="recovery-grid">
+                <view wx:for="{{recoveryItems}}" wx:key="key" class="recovery-item recovery-{{item.statusClass}}">
+                    <text class="recovery-label">{{item.label}}</text>
+                    <text class="recovery-status">{{item.status}}</text>
+                    <text class="recovery-detail">{{item.detail}}</text>
+                </view>
+            </view>
+        </view>
+
+        <view class="card">
+            <view class="list-head">
+                <text class="section-title">连续打卡</text>
+                <text class="muted">{{streakNextText}}</text>
+            </view>
+            <view class="streak-row">
+                <view class="streak-metric"><text class="streak-num">{{streakCurrent}}</text><text class="muted">当前连夯（天）</text></view>
+                <view class="streak-metric"><text class="streak-num">{{streakLongest}}</text><text class="muted">最长连夯</text></view>
+                <view class="streak-metric"><text class="streak-num">{{streakTotalDays}}</text><text class="muted">累计训练天</text></view>
+            </view>
+            <view class="badge-row">
+                <text wx:for="{{streakBadges}}" wx:key="days" class="badge-chip {{item.earned ? 'badge-earned' : 'badge-locked'}}">{{item.earned ? '✓ ' : ''}}{{item.label}} · {{item.days}}天</text>
+            </view>
+        </view>
+
         <view class="card">
             <view class="list-head">
                 <text class="section-title">训练部位 · {{selectedLabel}}</text>
@@ -116,7 +146,7 @@
             </view>
             <view class="index-entry-actions">
                 <text class="link-btn">查看索引 ›</text>
-                <text class="camera-entry" catchtap="openEquipmentPhoto">拍照找器械 ›</text>
+                <text class="camera-entry" catchtap="openEquipmentPhoto">📷 拍照找器械</text>
             </view>
         </view>
     </view>
@@ -162,6 +192,23 @@
                 <text class="link-btn" bindtap="onClearMuscle">清除筛选</text>
             </view>
 
+            <view class="rest-card sheet-gap">
+                <view class="rest-main">
+                    <text class="field-label">组间休息计时器</text>
+                    <text class="rest-time {{restRunning ? 'rest-running' : ''}}">{{restText}}</text>
+                    <text class="muted">记完一组点「完成一组」，自动开始倒计时，结束震动提醒</text>
+                </view>
+                <view class="rest-actions">
+                    <view class="chip-row">
+                        <view wx:for="{{restPresets}}" wx:key="*this" class="chip {{restSeconds === item ? 'chip-active' : ''}}" data-sec="{{item}}" bindtap="onRestPreset">{{item}}秒</view>
+                    </view>
+                    <view class="rest-btns">
+                        <text class="rest-btn rest-btn-main" bindtap="onRestToggle">{{restRunning ? '暂停' : '开始'}}</text>
+                        <text class="rest-btn" bindtap="onRestReset">重置</text>
+                    </view>
+                </view>
+            </view>
+
             <text class="field-label sheet-gap">力量训练 · 重量 kg × 次数（可添加多组）</text>
             <view wx:if="{{strengthExercises.length > 0}}">
                 <view wx:for="{{strengthExercises}}" wx:key="name" class="strength-card">
@@ -175,6 +222,8 @@
                         </view>
                         <text class="link-btn" data-name="{{item.name}}" bindtap="onRemoveStrength">移除</text>
                     </view>
+                    <text class="last-perf" wx:if="{{item.lastText}}">{{item.lastText}}</text>
+                    <text class="form-cues" wx:if="{{item.formCues}}">{{item.formCues}}</text>
                     <view class="set-head-row">
                         <text class="set-col">组数</text>
                         <text class="set-col">重量 (kg)</text>
@@ -187,7 +236,10 @@
                         <input class="set-input" type="number" value="{{set.reps}}" placeholder="次" data-ex="{{index}}" data-set="{{sindex}}" data-field="reps" bindinput="onSetInput" />
                         <text class="set-del" data-ex="{{index}}" data-set="{{sindex}}" bindtap="onRemoveSet">×</text>
                     </view>
-                    <view class="add-set-btn" data-ex="{{index}}" bindtap="onAddSet">+ 添加一组</view>
+                    <view class="set-btn-row">
+                        <view class="add-set-btn" data-ex="{{index}}" bindtap="onAddSet">+ 添加一组</view>
+                        <view class="add-set-btn finish-set-btn" data-ex="{{index}}" bindtap="onFinishSet">完成一组 · 开始休息</view>
+                    </view>
                 </view>
             </view>
             <text class="muted" wx:else>从下方选择「力量器械」或「自由重量」，即可按重量 × 次数记录</text>
@@ -202,8 +254,8 @@
             <text class="muted" wx:else>如爬楼机、跑步机、划船机等，可多选</text>
 
             <view class="equip-search-row sheet-gap">
-                <input class="field equip-search-input" placeholder="搜索器械，如 保加利亚蹲 / 推胸 / 爬楼机" value="{{equipmentKeyword}}" bindinput="onEquipmentSearch" confirm-type="search" />
-                <button class="equip-camera-btn" catchtap="openEquipmentPhoto">拍照找器械</button>
+                <input class="field equip-search-input" placeholder="搜索器械，如推胸" value="{{equipmentKeyword}}" bindinput="onEquipmentSearch" confirm-type="search" />
+                <button class="equip-camera-btn" catchtap="openEquipmentPhoto">📷 拍照找器械</button>
             </view>
             <scroll-view class="chip-scroll" scroll-x="true">
                 <view class="chip-row">
@@ -252,7 +304,7 @@
             <view class="sheet-head">
                 <text class="sheet-title">器械库索引 · {{equipmentTotal}} 项</text>
                 <view class="index-head-actions">
-                    <text class="link-btn" catchtap="openEquipmentPhoto">拍照找器械</text>
+                    <text class="camera-entry camera-entry-head" catchtap="openEquipmentPhoto">📷 拍照找器械</text>
                     <text class="sheet-close" bindtap="closeIndex">关闭</text>
                 </view>
             </view>

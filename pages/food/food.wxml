@@ -35,6 +35,27 @@
             </scroll-view>
         </view>
 
+        <view class="card" wx:if="{{frequentFoods.length > 0 || yesterdayCount > 0}}">
+            <view class="list-head">
+                <text class="section-title">常用食物 · 一键记</text>
+                <text class="muted">近 30 天常吃</text>
+            </view>
+            <text class="muted frequent-tip">点一下按上次的量记入今天，餐次按当前时间，不用再翻菜品库</text>
+            <view class="frequent-list">
+                <view wx:for="{{frequentFoods}}" wx:key="key" class="frequent-item" data-key="{{item.key}}" bindtap="onFrequentTap">
+                    <image class="frequent-icon" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
+                    <view class="frequent-main">
+                        <text class="frequent-name">{{item.food_name}}</text>
+                        <text class="muted frequent-meta">{{item.brand}} · 吃过 {{item.count}} 次</text>
+                    </view>
+                    <text class="frequent-kcal">{{item.kcalText}} kcal</text>
+                    <text class="frequent-add">+ 记</text>
+                </view>
+            </view>
+            <button class="ghost-btn sheet-gap" wx:if="{{yesterdayCount > 0}}" loading="{{saving}}" disabled="{{saving}}" bindtap="onCopyYesterday">复制昨天一餐（{{yesterdayCount}} 项 · {{yesterdayKcal}} kcal）</button>
+            <text class="muted frequent-tip" wx:if="{{yesterdayText}}">{{yesterdayText}}</text>
+        </view>
+
         <view class="card">
             <view class="list-head">
                 <text class="section-title">菜品库</text>
