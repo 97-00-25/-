@@ -47,7 +47,9 @@ function getCheatBonus() {
     const wxApi = storage();
     if (!wxApi) return DEFAULT_CHEAT_BONUS;
     try {
-        const value = Number(wxApi.getStorageSync(BONUS_KEY));
+        const raw = wxApi.getStorageSync(BONUS_KEY);
+        if (raw === '' || raw === null || raw === undefined) return DEFAULT_CHEAT_BONUS;
+        const value = Number(raw);
         return Number.isFinite(value) && value >= 0 && value <= 3000 ? Math.round(value) : DEFAULT_CHEAT_BONUS;
     } catch (e) {
         return DEFAULT_CHEAT_BONUS;

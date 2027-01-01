@@ -509,6 +509,7 @@ Page({
             carbs_g: round1(Number(food.carbs) * qty),
         });
         this.setData({ saving: false, showPicker: false });
+        setTabBarVisible(this, true);
         if (error) {
             wx.showToast({ title: error.message || '保存失败', icon: 'none' });
             return;
@@ -564,6 +565,7 @@ Page({
             customFat: '',
             customCarbs: '',
         });
+        setTabBarVisible(this, true);
         if (error) {
             wx.showToast({ title: error.message || '保存失败', icon: 'none' });
             return;
@@ -722,6 +724,7 @@ Page({
         const results = await Promise.all(rows.map(function (row) { return mealStore.create(row); }));
         const failed = results.filter(function (res) { return res.error; });
         this.setData({ saving: false, showImport: false });
+        setTabBarVisible(this, true);
         if (failed.length > 0) {
             wx.showToast({ title: '成功 ' + (rows.length - failed.length) + ' 项，失败 ' + failed.length + ' 项', icon: 'none' });
         } else {
@@ -782,6 +785,7 @@ Page({
             newFoodFat: '',
             newFoodCarbs: '',
         });
+        setTabBarVisible(this, true);
         wx.showToast({ title: alsoLog ? '已保存并记入今日' : '已加入我的菜品库', icon: 'success' });
         await Promise.all([this.refreshFoods(true), this.refreshToday()]);
     },
@@ -1110,6 +1114,7 @@ Page({
             }
         }
         this.setData({ saving: false, showPhoto: false });
+        setTabBarVisible(this, true);
         wx.showToast({ title: '已记入 ' + summary.actualKcal + ' kcal', icon: 'success' });
         await Promise.all([this.refreshToday(), this.refreshFoods(true)]);
     },
