@@ -201,11 +201,11 @@ function describeError(err) {
     return msg || '识别失败，请重试或手动输入热量';
 }
 
-async function runVision(model, userContent) {
+async function runVision(model, userContent, systemPrompt) {
     const params = {
         model: model,
         messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'system', content: systemPrompt || SYSTEM_PROMPT },
             { role: 'user', content: userContent },
         ],
         temperature: 0.1,
@@ -308,6 +308,8 @@ module.exports = {
     estimateFoodPhoto,
     runVision,
     describeError,
+    isRateLimitError,
+    isModelFallbackError,
     resolveVisionModel,
     resolveVisionModels,
     normalize: normalizeItem,

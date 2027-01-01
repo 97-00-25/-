@@ -355,7 +355,8 @@
             <view wx:elif="{{equipPhotoError}}" class="equip-photo-status">
                 <text class="status-title">识别未完成</text>
                 <text class="equip-photo-error">{{equipPhotoError}}</text>
-                <button class="ghost-btn sheet-gap" bindtap="retryEquipmentPhoto">重新识别</button>
+                <button class="ghost-btn sheet-gap" disabled="{{equipRetryWaitSec > 0}}" bindtap="retryEquipmentPhoto">{{equipRetryWaitSec > 0 ? '冷却中，' + equipRetryWaitSec + ' 秒后可重试' : '重新识别'}}</button>
+                <button class="primary-btn sheet-gap" bindtap="onEquipManualSearch">不等了，手动搜索器械</button>
                 <button class="ghost-btn sheet-gap" bindtap="openEquipmentPhoto">重新拍照 / 选图</button>
             </view>
 

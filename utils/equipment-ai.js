@@ -1,5 +1,5 @@
 const { cloud } = require('./cloud');
-const { resolveVisionModel, runVision, describeError } = require('./estimate');
+const { resolveVisionModels, runVision, describeError, isModelFallbackError } = require('./estimate');
 const { EQUIPMENT, muscleLabels } = require('./equipment');
 
 const SYSTEM_PROMPT = '你是健身房器械识别助手。根据照片判断画面中的健身器械或训练站位，并给出中文规范名称与可能别名。'
@@ -142,7 +142,17 @@ function matchEquipment(parsed, limit) {
 }
 
 async function recognizeEquipmentFromBase64(base64, resolvedModel) {
-    const model = resolvedModel || await resolveVisionModel();
+    // 候选模型：首选在前，限流/网关故障时换备用模型（与食物识别一致，最多试 3 个）
+    let modelCandidates = resolvedModel ? [resolvedModel] : [];
+    try {
+        const ids = await resolveVisionModels();
+        ids.forEach(function (id) {
+            if (modelCandidates.indexOf(id) === -1) modelCandidates.push(id);
+        });
+    } catch (err) {
+        if (modelCandidates.length === 0) throw err;
+    }
+    modelCandidates = modelCandidates.slice(0, 3);
     const userContent = [
         {
             type: 'text',
@@ -155,15 +165,29 @@ async function recognizeEquipmentFromBase64(base64, resolvedModel) {
             type: 'image_url',
             image_url: {
                 url: 'data:image/jpeg;base64,' + base64,
-                detail: 'high',
+                // auto 已够看清器械结构，比 high 省额度、少触发 429
+                detail: 'auto',
             },
         },
     ];
-    const text = await runVision(model, userContent);
-    const parsed = parseJson(text);
-    if (!parsed) {
-        throw new Error('未能识别图片中的器械，请换一张更清晰、能看清整体结构的照片');
+    let parsed = null;
+    let lastErr = null;
+    for (let i = 0; i < modelCandidates.length; i++) {
+        try {
+            const text = await runVision(modelCandidates[i], userContent, SYSTEM_PROMPT);
+            parsed = parseJson(text);
+            if (parsed) break;
+            lastErr = new Error('未能识别图片中的器械，请换一张更清晰、能看清整体结构的照片');
+        } catch (err) {
+            lastErr = err;
+            if (!isModelFallbackError(err)) throw err;
+        }
+        if (i < modelCandidates.length - 1) {
+            // 限流时稍等再换模型，避免连环触发 429
+            await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+        }
     }
+    if (!parsed) throw lastErr;
     const candidates = matchEquipment(parsed, 5);
     return {
         label: String(parsed.label || parsed.action || '').slice(0, 60),

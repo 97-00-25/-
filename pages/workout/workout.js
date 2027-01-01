@@ -17,7 +17,7 @@ const {
 const { calcMuscleIntensity } = require('../../utils/muscle-intensity');
 const { estimateActivity, intensityLabel } = require('../../utils/activity-ai');
 const { recognizeEquipmentFromBase64, describeError: describeEquipError } = require('../../utils/equipment-ai');
-const { resolveVisionModel } = require('../../utils/estimate');
+const { resolveVisionModel, isRateLimitError } = require('../../utils/estimate');
 const { setTabBarVisible, debounce } = require('../../utils/ui');
 const {
     workoutStore,
@@ -166,6 +166,7 @@ Page({
         equipPhotoResult: null,
         equipPhotoElapsedText: '',
         lastEquipPhotoAt: 0,
+        equipRetryWaitSec: 0,
     },
 
     onShow() {
@@ -955,6 +956,10 @@ Page({
     // ==================== 器械 AI 拍照识图 ====================
     openEquipmentPhoto() {
         const now = Date.now();
+        if (this._equipCooldownUntil && now < this._equipCooldownUntil) {
+            wx.showToast({ title: 'AI 限流冷却中，还剩 ' + Math.ceil((this._equipCooldownUntil - now) / 1000) + ' 秒，可先手动搜索', icon: 'none' });
+            return;
+        }
         if (now - this.data.lastEquipPhotoAt < 1200) {
             wx.showToast({ title: '请稍等一下再识别', icon: 'none' });
             return;
@@ -981,7 +986,7 @@ Page({
                     self.closeEquipmentPhoto();
                     return;
                 }
-                self.analyzeEquipmentPhoto(file.tempFilePath, '', Number(file.size || 0) <= 220 * 1024);
+                self.analyzeEquipmentPhoto(file.tempFilePath, '', Number(file.size || 0) <= 90 * 1024);
             },
             fail() {
                 self.closeEquipmentPhoto();
@@ -990,6 +995,7 @@ Page({
     },
 
     async analyzeEquipmentPhoto(filePath, cachedBase64, skipCompress) {
+        if (this.data.equipAnalyzing) return;
         const startedAt = Date.now();
         const hasCache = !!cachedBase64;
         this.setData({
@@ -1018,6 +1024,7 @@ Page({
             });
         } catch (err) {
             this.setData({ equipAnalyzing: false, equipPhotoStage: '', equipPhotoError: describeEquipError(err) });
+            if (isRateLimitError(err)) this.startEquipCooldown(60);
         }
     },
 
@@ -1027,8 +1034,8 @@ Page({
             target = await new Promise(function (resolve) {
                 wx.compressImage({
                     src: filePath,
-                    quality: 70,
-                    compressedWidth: 720,
+                    quality: 62,
+                    compressedWidth: 640,
                     success(res) { resolve(res.tempFilePath || filePath); },
                     fail() { resolve(filePath); },
                 });
@@ -1052,7 +1059,30 @@ Page({
         return base64;
     },
 
+    startEquipCooldown(seconds) {
+        const self = this;
+        this._equipCooldownUntil = Date.now() + seconds * 1000;
+        if (this._equipCooldownTimer) clearInterval(this._equipCooldownTimer);
+        const tick = function () {
+            const remain = Math.ceil((self._equipCooldownUntil - Date.now()) / 1000);
+            if (remain <= 0) {
+                clearInterval(self._equipCooldownTimer);
+                self._equipCooldownTimer = null;
+                self._equipCooldownUntil = 0;
+                self.setData({ equipRetryWaitSec: 0 });
+                return;
+            }
+            self.setData({ equipRetryWaitSec: remain });
+        };
+        tick();
+        this._equipCooldownTimer = setInterval(tick, 1000);
+    },
+
     retryEquipmentPhoto() {
+        if (this._equipCooldownUntil && Date.now() < this._equipCooldownUntil) {
+            wx.showToast({ title: '冷却中，还剩 ' + this.data.equipRetryWaitSec + ' 秒', icon: 'none' });
+            return;
+        }
         if (this.data.equipPhotoPath) {
             this.analyzeEquipmentPhoto(this.data.equipPhotoPath, this._equipBase64 || '');
         } else {
@@ -1071,6 +1101,11 @@ Page({
         this.closeEquipmentPhoto();
         this.setData({ showIndexSheet: false });
         this.openLogWithPreset(name);
+    },
+
+    onEquipManualSearch() {
+        this.closeEquipmentPhoto();
+        this.setData({ showLogSheet: false, showIndexSheet: false, indexKeyword: '', indexMode: 'category' }, () => this.openIndex());
     },
 
     onEquipSearchByLabel() {
