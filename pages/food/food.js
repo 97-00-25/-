@@ -107,6 +107,8 @@ Page({
         activeCategory: '全部',
         keyword: '',
         foods: [],
+        visibleFoods: [],
+        foodsExpanded: false,
         foodCount: 0,
         customCount: 0,
         mealTypes: MEAL_TYPES,
@@ -210,8 +212,10 @@ Page({
         if (!force && this._customFoods && now - (this._customFoodsAt || 0) < 60000) {
             const cached = this._customFoods;
             const cachedList = queryFoods(this.data.activeBrand, this.data.activeCategory, this.data.keyword, cached);
+            const cachedDecorated = cachedList.map(decorate);
             this.setData({
-                foods: cachedList.map(decorate),
+                foods: cachedDecorated,
+                visibleFoods: this.data.foodsExpanded ? cachedDecorated : cachedDecorated.slice(0, 6),
                 foodCount: cachedList.length,
                 customCount: cached.length,
             });
@@ -222,8 +226,10 @@ Page({
         this._customFoods = customs;
         this._customFoodsAt = now;
         const list = queryFoods(this.data.activeBrand, this.data.activeCategory, this.data.keyword, customs);
+        const decorated = list.map(decorate);
         this.setData({
-            foods: list.map(decorate),
+            foods: decorated,
+            visibleFoods: this.data.foodsExpanded ? decorated : decorated.slice(0, 6),
             foodCount: list.length,
             customCount: customs.length,
         });
@@ -436,6 +442,7 @@ Page({
     onSearch(event) {
         const value = event.detail.value;
         this.data.keyword = value;
+        this.data.foodsExpanded = false;
         if (!this._debouncedSearch) {
             this._debouncedSearch = debounce(() => this.refreshFoods(), 250);
         }
@@ -443,11 +450,19 @@ Page({
     },
 
     onBrandTap(event) {
-        this.setData({ activeBrand: event.currentTarget.dataset.brand }, () => this.refreshFoods());
+        this.setData({ activeBrand: event.currentTarget.dataset.brand, foodsExpanded: false }, () => this.refreshFoods());
     },
 
     onCategoryTap(event) {
-        this.setData({ activeCategory: event.currentTarget.dataset.category }, () => this.refreshFoods());
+        this.setData({ activeCategory: event.currentTarget.dataset.category, foodsExpanded: false }, () => this.refreshFoods());
+    },
+
+    onToggleFoodsExpanded() {
+        const expanded = !this.data.foodsExpanded;
+        this.setData({
+            foodsExpanded: expanded,
+            visibleFoods: expanded ? this.data.foods : this.data.foods.slice(0, 6),
+        });
     },
 
     onFoodTap(event) {

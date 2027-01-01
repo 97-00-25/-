@@ -35,6 +35,15 @@
             </scroll-view>
         </view>
 
+        <view class="card cheat-card {{todayCheat ? 'cheat-card-on' : ''}}">
+            <view class="cheat-badge {{todayCheat ? 'cheat-on' : ''}}"><text>{{todayCheat ? '爽一下' : '夯'}}</text></view>
+            <view class="cheat-main">
+                <text class="cheat-title">{{todayCheat ? '今天是放纵餐日' : '放纵餐'}}</text>
+                <text class="muted cheat-tip">{{todayCheat ? '目标已上浮 ' + cheatBonus + ' kcal，爽一下不算超标' : '今天吃放纵餐了？标记后目标上浮 ' + cheatBonus + ' kcal'}}</text>
+            </view>
+            <text class="link-btn cheat-btn" bindtap="onToggleCheat">{{todayCheat ? '取消放纵餐' : '标记放纵餐'}}</text>
+        </view>
+
         <view class="card" wx:if="{{frequentFoods.length > 0 || yesterdayCount > 0}}">
             <view class="list-head">
                 <text class="section-title">常用食物 · 一键记</text>
@@ -81,7 +90,7 @@
             <text class="muted">没有匹配的菜品，可点击「导入连锁店菜品」新增或手动记录</text>
         </view>
 
-        <view class="food-card" wx:for="{{foods}}" wx:key="id" data-id="{{item.id}}" bindtap="onFoodTap">
+        <view class="food-card {{foodsExpanded ? '' : 'food-card-compact'}}" wx:for="{{visibleFoods}}" wx:key="id" data-id="{{item.id}}" bindtap="onFoodTap">
             <image class="food-icon" src="{{item.icon}}" mode="aspectFit" lazy-load="true" />
             <view class="food-body">
                 <view class="food-top">
@@ -94,14 +103,16 @@
                     <text class="muted unit-text"> / {{item.unit}}</text>
                     <text class="delete-custom" wx:if="{{item.custom}}" data-id="{{item.id}}" catchtap="onDeleteCustom">删除</text>
                 </view>
-                <view class="macro-row">
+                <view class="macro-row" wx:if="{{foodsExpanded}}">
                     <text class="macro macro-p">蛋白 {{item.protein}}g</text>
                     <text class="macro macro-f">脂肪 {{item.fat}}g</text>
                     <text class="macro macro-c">碳水 {{item.carbs}}g</text>
                 </view>
-                <text class="food-tip" wx:if="{{item.tip}}">{{item.tip}}</text>
+                <text class="food-tip" wx:if="{{foodsExpanded && item.tip}}">{{item.tip}}</text>
             </view>
         </view>
+
+        <button class="ghost-btn foods-toggle" wx:if="{{foodCount > 6}}" bindtap="onToggleFoodsExpanded">{{foodsExpanded ? '收起菜品库' : '展开全部（共 ' + foodCount + ' 项）'}}</button>
 
         <button class="ghost-btn custom-entry" bindtap="openCustom">+ 自定义食物</button>
 
@@ -109,11 +120,6 @@
             <view class="list-head">
                 <text class="section-title">今日已记录</text>
                 <text class="muted">{{todayTotalKcal}} kcal</text>
-            </view>
-            <view class="cheat-row">
-                <view class="cheat-badge {{todayCheat ? 'cheat-on' : ''}}"><text>{{todayCheat ? '爽一下' : '夯'}}</text></view>
-                <text class="muted cheat-tip">{{todayCheat ? '放纵餐日，目标已上浮 ' + cheatBonus + ' kcal' : '今天吃放纵餐了？标记后目标上浮 ' + cheatBonus + ' kcal'}}</text>
-                <text class="link-btn cheat-btn" bindtap="onToggleCheat">{{todayCheat ? '取消放纵餐' : '标记放纵餐'}}</text>
             </view>
             <view wx:if="{{todayMeals.length === 0}}" class="empty-line">
                 <text class="muted">点击上方菜品即可记录</text>

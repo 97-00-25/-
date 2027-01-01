@@ -1074,3 +1074,15 @@
 .cheat-on { background: #B388FF; color: #121316; }
 .cheat-tip { flex: 1; }
 .cheat-btn { flex-shrink: 0; }
+
+/* 菜品库缩略：默认紧凑行，展开后恢复完整卡片 */
+.food-card-compact { padding: 14rpx 22rpx; margin-bottom: 10rpx; align-items: center; }
+.food-card-compact .food-icon { width: 52rpx; height: 52rpx; margin-right: 16rpx; }
+.food-card-compact .food-meta { margin-top: 4rpx; }
+.foods-toggle { width: 100%; margin-bottom: 14rpx; }
+
+/* 放纵餐顶部卡片 */
+.cheat-card { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 24rpx; }
+.cheat-card-on { border: 1rpx solid rgba(179, 136, 255, 0.45); }
+.cheat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.cheat-title { font-size: 28rpx; font-weight: 700; color: var(--text-primary, #F5F5F0); }
