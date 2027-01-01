@@ -15,9 +15,11 @@ const EQUIPMENT_NAMES = EQUIPMENT.map(function (item) { return item.name; }).joi
 const FEATURE_RULES = [
     { re: /斜靠垫|上斜.*靠垫|靠垫.*上斜/, keys: ['上斜', '卧推'], score: 26, reason: '斜靠垫→上斜卧推类' },
     { re: /杠铃架|卧推架|架上杠铃/, keys: ['卧推架', '卧推凳'], score: 24, reason: '杠铃架→卧推架类' },
-    { re: /髋外展|外展摆臂|大腿外侧.*摆臂/, keys: ['髋外展'], score: 26, reason: '特征→髋外展类' },
-    { re: /髋内收|内收摆臂|大腿内侧.*摆臂/, keys: ['髋内收'], score: 26, reason: '特征→髋内收类' },
-    { re: /(?=.*摆臂)(?=.*(座椅|靠背))/, keys: ['髋外展', '髋内收'], score: 30, reason: '靠背座椅摆臂→髋外展/内收类' },
+    // 夹胸机与髋外展机都有靠背+座椅+摆臂，靠把手位置区分：把手在胸部高度/双臂合拢是夹胸，
+    // 挡板在大腿外侧/座椅前分腿才是髋外展；摆臂+座椅本身不指向任何一类
+    { re: /夹胸|飞鸟|蝴蝶|胸部.*把手|把手.*胸|双臂.*合拢|手臂.*合拢/, keys: ['夹胸', '飞鸟'], score: 30, reason: '胸部把手/夹胸特征→夹胸类' },
+    { re: /髋外展|大腿外侧.*(挡板|靠垫)|分腿挡板|双腿.*外展/, keys: ['髋外展'], score: 26, reason: '大腿挡板/分腿→髋外展类' },
+    { re: /髋内收|大腿内侧.*(挡板|靠垫)|双腿.*内收/, keys: ['髋内收'], score: 26, reason: '大腿挡板→髋内收类' },
 ];
 
 function parseJson(text) {
@@ -183,7 +185,10 @@ async function recognizeEquipmentFromBase64(base64, resolvedModel) {
                 text: '识别图中的健身器械。label 和 alternatives 必须从下面器械库规范名称清单里选最接近的原样名称，不要自创名称；'
                     + '实在没有接近的，label 才写外观泛称。'
                     + '如果是配重片器械，请区分挂片(plate loaded)与插片(selectorized)；'
-                    + '斜靠垫+杠铃架多为上斜卧推类，靠背+座椅+双侧摆臂多为髋外展/髋内收类，注意区分。'
+                    + '斜靠垫+杠铃架多为上斜卧推类。'
+                    + '夹胸机与髋外展机都有靠背、座椅和双侧摆臂，必须先看把手位置和摆臂高度再选名：'
+                    + '夹胸机（蝴蝶机夹胸/挂片式夹胸）摆臂在身体两侧或前方、把手在胸部高度、靠背贴背、双臂向身体中间合拢；'
+                    + '髋外展机靠垫/挡板在大腿外侧、座椅前方有分腿挡板、没有胸部高度的把手，靠双腿向外打开发力。'
                     + '如果能看到品牌（PRECOR 必确 / MATRIX 乔山 / 瑞利达 / Glutebuilder / Technogym 等）请填写 brand。'
                     + '器械库清单：' + EQUIPMENT_NAMES + '。'
                     + 'JSON：{"label":"清单中的规范名称","brand":"品牌或空","category":"有氧|力量|自由|功能","features":"外观特征（靠垫角度/座椅/摆臂/挂片或插片/把手形态）","action":"最可能的训练动作","alternatives":["清单中次接近的名称1","名称2"],"confidence":"high|medium|low","note":"判断依据"}',
