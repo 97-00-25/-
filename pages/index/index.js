@@ -107,9 +107,9 @@ Page({
         });
         const settings = settingsResult.data;
         const bmiInfo = bmiLabelOf(settings.bmi);
-        const kcalTarget = settings.daily_kcal_target;
-        const kcalPct = Math.min(100, Math.round(totalKcal / kcalTarget * 100));
-        const kcalOver = totalKcal > kcalTarget;
+        let kcalTarget = settings.daily_kcal_target;
+        let kcalPct = Math.min(100, Math.round(totalKcal / kcalTarget * 100));
+        let kcalOver = totalKcal > kcalTarget;
         let kcalTip = '还可以摄入 ' + Math.max(0, Math.round(kcalTarget - totalKcal)) + ' kcal';
         if (kcalOver) {
             kcalTip = '已超出目标 ' + Math.round(totalKcal - kcalTarget) + ' kcal';
@@ -161,6 +161,13 @@ Page({
             activityKcal,
             activityMinutes
         );
+        // 可摄入目标取固定目标与建议摄入的较大值，运动多时不被固定值卡住
+        kcalTarget = Math.max(Number(kcalTarget) || 0, Number(burn.suggestedKcal) || 0);
+        kcalPct = kcalTarget > 0 ? Math.min(100, Math.round(totalKcal / kcalTarget * 100)) : 0;
+        kcalOver = totalKcal > kcalTarget;
+        kcalTip = kcalOver
+            ? '已超出目标 ' + Math.round(totalKcal - kcalTarget) + ' kcal'
+            : '还可以摄入 ' + Math.max(0, Math.round(kcalTarget - totalKcal)) + ' kcal';
         const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
         const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
         this.setData({

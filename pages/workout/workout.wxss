@@ -512,12 +512,12 @@
     position: absolute;
     border-radius: var(--radius-sm, 16rpx);
     border: none;
-    background: var(--bg-elevated, #2C3037);
+    background: transparent;
 }
 
 .body-hotspot-active {
     border-color: var(--divider, rgba(160,165,170,0.14));
-    background: var(--bg-elevated, #2C3037);
+    background: var(--danger-soft, rgba(255,92,92,0.14));
 }
 
 .body-legend {
