@@ -148,7 +148,11 @@ Page({
                 heightPct: Math.max(4, Math.round(kcal / maxKcal * 100)),
             });
         }
-        const bars = days.slice().reverse();
+        // 柱状图按时间从左到右：最左是最早一天，最右是今天
+        days.forEach(function (day) {
+            day.heightPct = Math.max(4, Math.round(Number(day.kcalText) / maxKcal * 100));
+        });
+        const bars = days;
 
         let weightDelta = '--';
         let weightDeltaClass = '';
