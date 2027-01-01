@@ -1,6 +1,6 @@
-const BRANDS = ['全部', '罗森', '巴比馒头', '瑞幸', '沙县', '家常外卖', '麦当劳', '肯德基', '奶茶饮品', '基础食材'];
+const BRANDS = ['全部', '罗森', '巴比馒头', '瑞幸', '沙县', '家常外卖', '麦当劳', '肯德基', '奶茶饮品', '基础食材', '蛋白粉'];
 
-const CATEGORIES = ['全部', '便当主食', '早餐', '面食粉面', '家常菜', '饭团寿司', '三明治', '包点', '饮品', '小吃加餐', '水果零食', '基础食材'];
+const CATEGORIES = ['全部', '便当主食', '早餐', '面食粉面', '家常菜', '饭团寿司', '三明治', '包点', '饮品', '小吃加餐', '水果零食', '基础食材', '蛋白粉'];
 
 // 数值说明：优先采用品牌官方/公开测评数据，三大营养素按配方估算（est 为 true 的条目为估算值）。
 // 每份按常见单份分量计，可在记录时调整份量倍数。
@@ -526,6 +526,29 @@ const FOODS = [
     { id: 'bb_22', brand: '巴比馒头', category: '包点', name: '豆沙包小', kcal: 200, protein: 5, fat: 5, carbs: 34, unit: '个', est: true },
     { id: 'bb_23', brand: '巴比馒头', category: '包点', name: '紫薯包', kcal: 210, protein: 5, fat: 4, carbs: 40, unit: '个', est: true },
     { id: 'bb_24', brand: '巴比馒头', category: '包点', name: '南瓜馒头', kcal: 180, protein: 5, fat: 2, carbs: 36, unit: '个', est: true },
+
+    // ========== 蛋白粉（单位统一为一勺，备注标每勺克数；数值按品牌标签常见口味，口味间略有差异） ==========
+    { id: 'pp_01', brand: '蛋白粉', category: '蛋白粉', name: 'ON 欧普特蒙金标乳清 Gold Standard', kcal: 120, protein: 24, fat: 1.5, carbs: 3, unit: '勺', est: false, tip: '一勺约30.4g，分离乳清为主的复合乳清' },
+    { id: 'pp_02', brand: '蛋白粉', category: '蛋白粉', name: 'ON 欧普特蒙金标全分离乳清 Isolate', kcal: 109, protein: 25, fat: 0.5, carbs: 1, unit: '勺', est: false, tip: '一勺约31g，水解分离+分离乳清，乳糖更低' },
+    { id: 'pp_03', brand: '蛋白粉', category: '蛋白粉', name: 'ON 欧普特蒙金标酪蛋白 Casein', kcal: 117, protein: 24, fat: 0.6, carbs: 3.8, unit: '勺', est: false, tip: '一勺约33g，胶束酪蛋白缓释，适合睡前' },
+    { id: 'pp_04', brand: '蛋白粉', category: '蛋白粉', name: 'Myprotein Impact Whey 浓缩乳清', kcal: 98, protein: 18, fat: 1.9, carbs: 1.9, unit: '勺', est: true, tip: '一勺25g，浓缩乳清；口味间蛋白约18–21g' },
+    { id: 'pp_05', brand: '蛋白粉', category: '蛋白粉', name: 'Myprotein Impact Whey Isolate 分离乳清', kcal: 93, protein: 23, fat: 0.5, carbs: 0.6, unit: '勺', est: false, tip: '一勺25g，分离乳清，无味款标签值' },
+    { id: 'pp_06', brand: '蛋白粉', category: '蛋白粉', name: 'Dymatize 狄马泰斯 ISO100 分离乳清', kcal: 110, protein: 25, fat: 1, carbs: 2, unit: '勺', est: false, tip: '一勺30g，水解分离乳清' },
+    { id: 'pp_07', brand: '蛋白粉', category: '蛋白粉', name: 'MuscleTech 肌肉科技 Nitro-Tech', kcal: 160, protein: 30, fat: 3, carbs: 4, unit: '勺', est: false, tip: '一勺约46g较大，含肌酸约3g，分离/浓缩/水解复合' },
+    { id: 'pp_08', brand: '蛋白粉', category: '蛋白粉', name: 'BSN Syntha-6 六重蛋白', kcal: 190, protein: 22, fat: 5, carbs: 14, unit: '勺', est: false, tip: '一勺47g，乳清+酪蛋白等复合，热量偏高、饱腹感强' },
+    { id: 'pp_09', brand: '蛋白粉', category: '蛋白粉', name: 'ALLMAX Isoflex 分离乳清', kcal: 120, protein: 27, fat: 0.5, carbs: 2, unit: '勺', est: false, tip: '一勺30g，纯分离乳清，蛋白含量高' },
+    { id: 'pp_10', brand: '蛋白粉', category: '蛋白粉', name: 'Rule 1 R1 分离乳清', kcal: 120, protein: 25, fat: 0.5, carbs: 3, unit: '勺', est: false, tip: '一勺约32g（巧克力味），分离+水解分离；香草味约30g/110kcal' },
+    { id: 'pp_11', brand: '蛋白粉', category: '蛋白粉', name: 'Ultimate Nutrition Prostar 乳清', kcal: 120, protein: 25, fat: 1, carbs: 2, unit: '勺', est: false, tip: '一勺30g，分离+浓缩+乳清肽复合' },
+    { id: 'pp_12', brand: '蛋白粉', category: '蛋白粉', name: 'Scitec 赛特 100% Whey Professional', kcal: 114, protein: 22, fat: 1.8, carbs: 2.5, unit: '勺', est: false, tip: '官方一份30g（约3/4勺），本条按30g计，浓缩+分离复合' },
+    { id: 'pp_13', brand: '蛋白粉', category: '蛋白粉', name: 'Isopure Zero Carb 零碳分离乳清', kcal: 110, protein: 25, fat: 0.5, carbs: 0, unit: '勺', est: false, tip: '一勺31g，分离乳清，零碳水' },
+    { id: 'pp_14', brand: '蛋白粉', category: '蛋白粉', name: '康比特炽金乳清蛋白粉', kcal: 108, protein: 22.5, fat: 0.2, carbs: 4.2, unit: '勺', est: true, tip: '一勺30g，按每100g蛋白75g/脂肪0.5g/碳水14g换算' },
+    { id: 'pp_15', brand: '蛋白粉', category: '蛋白粉', name: '康比特炽金分离乳清蛋白粉', kcal: 110, protein: 26.4, fat: 0.1, carbs: 0.8, unit: '勺', est: true, tip: '一勺30g，按成品蛋白88%/脂肪0.4%/碳水2.8%换算' },
+    { id: 'pp_16', brand: '蛋白粉', category: '蛋白粉', name: '诺特兰德乳清蛋白粉', kcal: 107, protein: 22.3, fat: 0.8, carbs: 2.6, unit: '勺', est: true, tip: '一勺30g，按每100g蛋白74.2g/脂肪2.7g/碳水8.6g换算' },
+    { id: 'pp_17', brand: '蛋白粉', category: '蛋白粉', name: '分离乳清蛋白粉 WPI90（通用）', kcal: 110, protein: 26, fat: 0.5, carbs: 1, unit: '勺', est: true, tip: '一勺约30g通用估算，乳糖不耐受优先选分离' },
+    { id: 'pp_18', brand: '蛋白粉', category: '蛋白粉', name: '酪蛋白粉（通用）', kcal: 110, protein: 23, fat: 0.8, carbs: 2.5, unit: '勺', est: true, tip: '一勺约30g通用估算，缓释适合睡前' },
+    { id: 'pp_19', brand: '蛋白粉', category: '蛋白粉', name: '增肌粉（通用高碳水）', kcal: 190, protein: 10, fat: 2, carbs: 32, unit: '勺', est: true, tip: '一勺约50g通用估算，各品牌一勺克数差异大，以包装为准' },
+    { id: 'pp_20', brand: '蛋白粉', category: '蛋白粉', name: '大豆分离蛋白粉（通用）', kcal: 108, protein: 26, fat: 0.3, carbs: 1, unit: '勺', est: true, tip: '一勺约30g通用估算，植物来源' },
+    { id: 'pp_21', brand: '蛋白粉', category: '蛋白粉', name: '豌豆植物蛋白粉（通用）', kcal: 115, protein: 21, fat: 2, carbs: 3, unit: '勺', est: true, tip: '一勺约30g通用估算，植物来源' },
 ];
 
 const BRAND_ICONS = {
@@ -539,6 +562,7 @@ const BRAND_ICONS = {
     '麦当劳': '/assets/brand/basic.png',
     '肯德基': '/assets/brand/basic.png',
     '奶茶饮品': '/assets/brand/basic.png',
+    '蛋白粉': '/assets/brand/basic.png',
     '自定义': '/assets/brand/basic.png',
 };
 
@@ -553,10 +577,11 @@ const BRAND_COLORS = {
     '麦当劳': '#D9A400',
     '肯德基': '#A6192E',
     '奶茶饮品': '#7A4E9E',
+    '蛋白粉': '#C0392B',
     '自定义': '#2F7D57',
 };
 
-const IMPORT_BRANDS = ['罗森', '巴比馒头', '瑞幸', '沙县', '家常外卖', '麦当劳', '肯德基', '奶茶饮品', '基础食材', '自定义'];
+const IMPORT_BRANDS = ['罗森', '巴比馒头', '瑞幸', '沙县', '家常外卖', '麦当劳', '肯德基', '奶茶饮品', '基础食材', '蛋白粉', '自定义'];
 
 // 拍照识别失败时的一键常见饮品快捷选择（含电解质水、无糖茶、运动饮料等）
 const QUICK_DRINKS = FOODS.filter(function (item) {
