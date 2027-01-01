@@ -1166,8 +1166,8 @@ Page({
             target = await new Promise(function (resolve) {
                 wx.compressImage({
                     src: filePath,
-                    quality: 70,
-                    compressedWidth: 960,
+                    quality: 65,
+                    compressedWidth: 768,
                     success(res) { resolve(res.tempFilePath || filePath); },
                     fail() { resolve(filePath); },
                 });

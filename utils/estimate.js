@@ -19,7 +19,7 @@ const HOME_COOKING_REFERENCE = '家常菜整盘参考（一盘通常为 2–4 �
     + '米饭一碗约200kcal；煎蛋一个约90kcal。油量明显偏多时适当上浮，并在 note 说明。';
 
 const PREFERRED_MODELS = ['hy4.1-flash', 'glm-5.3-flash', 'deepseek-v4.1-flash', 'auto', 'fast-model'];
-const REQUEST_TIMEOUT_MS = 25000;
+const REQUEST_TIMEOUT_MS = 55000;
 
 let cachedModels = null;
 let modelPromise = null;
@@ -183,8 +183,14 @@ function isRateLimitError(err) {
 }
 
 // 换个模型可能就通了的错误：限流/额度、网关与模型侧故障
+function isTimeoutError(err) {
+    const msg = String(err && (err.message || (err.error && err.error.message)) || '');
+    return /time ?out|chunked/i.test(msg);
+}
+
 function isModelFallbackError(err) {
     if (isRateLimitError(err)) return true;
+    if (isTimeoutError(err)) return true;
     const code = String(err && err.error && err.error.code || '');
     return code.indexOf('gateway_') === 0 || code.indexOf('model_') === 0;
 }
@@ -193,6 +199,7 @@ function describeError(err) {
     const code = err && err.error && err.error.code;
     const msg = err && (err.message || (err.error && err.error.message)) || '';
     if (isRateLimitError(err)) return 'AI 识别太频繁或额度不足（429），请等几分钟再试，别连点重新识别';
+    if (isTimeoutError(err)) return 'AI 识别超时（云端模型响应太慢），已自动换模型重试仍未成功，请稍后再试或手动搜索';
     if (code === 'capability_disabled') return 'AI 识图未开启，请先在云服务中启用大模型';
     if (code === 'login_required') return '请先登录后再使用拍照估算';
     if (code === 'model_not_granted') return '识图模型未授权，请重新尝试或检查云端模型授权';
@@ -209,27 +216,30 @@ async function runVision(model, userContent, systemPrompt) {
             { role: 'user', content: userContent },
         ],
         temperature: 0.1,
-        stream: false,
+        stream: true,
     };
     let text = '';
-    // 非流式一次性返回，减少小程序端逐片处理；个别网关不支持时回退流式
+    // 流式优先：云端 SDK 底层是 chunked 请求，非流式要等模型整段生成完才回数据，
+    // 模型慢时连接长时间无数据会被微信判超时（wx.request chunked time out）；
+    // 流式逐片回数据能保活。个别网关不支持流式时回退非流式。
     try {
-        const completion = await withTimeout(
-            cloud.llm.chat.completions.create(params),
-            REQUEST_TIMEOUT_MS
-        );
-        text = extractText(completion);
-    } catch (err) {
-        const msg = String(err && err.message || '');
-        if (msg.indexOf('stream') < 0 && !/not support|unsupported/i.test(msg)) throw err;
         const stream = await withTimeout(
-            cloud.llm.chat.completions.create(Object.assign({}, params, { stream: true })),
+            cloud.llm.chat.completions.create(params),
             REQUEST_TIMEOUT_MS
         );
         for await (const chunk of stream) {
             const delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
             if (delta && delta.content) text += delta.content;
         }
+        if (!text) text = extractText(stream);
+    } catch (err) {
+        const msg = String(err && err.message || '');
+        if (msg.indexOf('stream') < 0 && !/not support|unsupported/i.test(msg)) throw err;
+        const completion = await withTimeout(
+            cloud.llm.chat.completions.create(Object.assign({}, params, { stream: false })),
+            REQUEST_TIMEOUT_MS
+        );
+        text = extractText(completion);
     }
     return text;
 }
