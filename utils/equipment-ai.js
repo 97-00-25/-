@@ -8,6 +8,18 @@ const SYSTEM_PROMPT = '你是健身房器械识别助手。根据照片判断画
 
 const GYM_BRANDS = ['precor', '必确', 'glutebuilder', 'vitality', 'matrix', '乔山', '瑞利达', 'afterwork', 'life fitness', 'technogym'];
 
+// 闭集选择：把器械库规范名称给模型选，避免自由发挥出库里没有的名字导致匹配不上
+const EQUIPMENT_NAMES = EQUIPMENT.map(function (item) { return item.name; }).join('、');
+
+// 外观特征 → 器械名关键词兜底（模型只给出泛称时靠 features 补候选）
+const FEATURE_RULES = [
+    { re: /斜靠垫|上斜.*靠垫|靠垫.*上斜/, keys: ['上斜', '卧推'], score: 26, reason: '斜靠垫→上斜卧推类' },
+    { re: /杠铃架|卧推架|架上杠铃/, keys: ['卧推架', '卧推凳'], score: 24, reason: '杠铃架→卧推架类' },
+    { re: /髋外展|外展摆臂|大腿外侧.*摆臂/, keys: ['髋外展'], score: 26, reason: '特征→髋外展类' },
+    { re: /髋内收|内收摆臂|大腿内侧.*摆臂/, keys: ['髋内收'], score: 26, reason: '特征→髋内收类' },
+    { re: /(?=.*摆臂)(?=.*(座椅|靠背))/, keys: ['髋外展', '髋内收'], score: 30, reason: '靠背座椅摆臂→髋外展/内收类' },
+];
+
 function parseJson(text) {
     let raw = String(text || '').trim();
     raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -105,6 +117,9 @@ function matchEquipment(parsed, limit) {
         .filter(Boolean).map(function (s) { return String(s).trim(); });
     const extras = Array.isArray(parsed.alternatives) ? parsed.alternatives : [];
     extras.forEach(function (s) { if (s) parts.push(String(s).trim()); });
+    // features/note 也参与匹配：模型给泛称时靠外观特征兜底
+    const featureText = [parsed.features, parsed.note].filter(Boolean).join(' ');
+    if (featureText) parts.push(featureText);
     const query = parts.join(' ');
     if (!query) return [];
     const brand = String(parsed.brand || '');
@@ -114,6 +129,14 @@ function matchEquipment(parsed, limit) {
 
     const scored = EQUIPMENT.map(function (item) {
         const s = scoreItem(item, query, brand, categoryHint, isGymPhoto);
+        FEATURE_RULES.forEach(function (rule) {
+            if (rule.re.test(featureText) && rule.keys.some(function (k) { return item.name.indexOf(k) >= 0; })) {
+                s.score += rule.score;
+                if (s.reason.indexOf(rule.reason) === -1) {
+                    s.reason = s.reason ? s.reason + ' · ' + rule.reason : rule.reason;
+                }
+            }
+        });
         return {
             id: item.id,
             name: item.name,
@@ -153,42 +176,70 @@ async function recognizeEquipmentFromBase64(base64, resolvedModel) {
         if (modelCandidates.length === 0) throw err;
     }
     modelCandidates = modelCandidates.slice(0, 3);
-    const userContent = [
-        {
-            type: 'text',
-            text: '识别图中的健身器械，给出中文规范名称、外观特征与可能的别名。'
-                + '如果是配重片器械，请区分挂片(plate loaded)与插片(selectorized)；'
-                + '如果能看到品牌（PRECOR 必确 / MATRIX 乔山 / 瑞利达 / Glutebuilder 等）请填写 brand。'
-                + 'JSON：{"label":"器械外观名称","brand":"品牌或空","category":"有氧|力量|自由|功能","features":"外观特征","action":"最可能的训练动作/器械标准名","alternatives":["别名1","别名2"],"confidence":"high|medium|low","note":"判断依据"}',
-        },
-        {
-            type: 'image_url',
-            image_url: {
-                url: 'data:image/jpeg;base64,' + base64,
-                // auto 已够看清器械结构，比 high 省额度、少触发 429
-                detail: 'auto',
+    function buildContent(detail) {
+        return [
+            {
+                type: 'text',
+                text: '识别图中的健身器械。label 和 alternatives 必须从下面器械库规范名称清单里选最接近的原样名称，不要自创名称；'
+                    + '实在没有接近的，label 才写外观泛称。'
+                    + '如果是配重片器械，请区分挂片(plate loaded)与插片(selectorized)；'
+                    + '斜靠垫+杠铃架多为上斜卧推类，靠背+座椅+双侧摆臂多为髋外展/髋内收类，注意区分。'
+                    + '如果能看到品牌（PRECOR 必确 / MATRIX 乔山 / 瑞利达 / Glutebuilder / Technogym 等）请填写 brand。'
+                    + '器械库清单：' + EQUIPMENT_NAMES + '。'
+                    + 'JSON：{"label":"清单中的规范名称","brand":"品牌或空","category":"有氧|力量|自由|功能","features":"外观特征（靠垫角度/座椅/摆臂/挂片或插片/把手形态）","action":"最可能的训练动作","alternatives":["清单中次接近的名称1","名称2"],"confidence":"high|medium|low","note":"判断依据"}',
             },
-        },
-    ];
-    let parsed = null;
-    let lastErr = null;
-    for (let i = 0; i < modelCandidates.length; i++) {
-        try {
-            const text = await runVision(modelCandidates[i], userContent, SYSTEM_PROMPT);
-            parsed = parseJson(text);
-            if (parsed) break;
-            lastErr = new Error('未能识别图片中的器械，请换一张更清晰、能看清整体结构的照片');
-        } catch (err) {
-            lastErr = err;
-            if (!isModelFallbackError(err)) throw err;
+            {
+                type: 'image_url',
+                image_url: {
+                    url: 'data:image/jpeg;base64,' + base64,
+                    detail: detail,
+                },
+            },
+        ];
+    }
+    async function tryModels(detail) {
+        let result = null;
+        let err = null;
+        for (let i = 0; i < modelCandidates.length; i++) {
+            try {
+                const text = await runVision(modelCandidates[i], buildContent(detail), SYSTEM_PROMPT);
+                result = parseJson(text);
+                if (result) break;
+                err = new Error('未能识别图片中的器械，请换一张更清晰、能看清整体结构的照片');
+            } catch (e) {
+                err = e;
+                if (!isModelFallbackError(e)) throw e;
+            }
+            if (i < modelCandidates.length - 1) {
+                // 限流时稍等再换模型，避免连环触发 429
+                await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+            }
         }
-        if (i < modelCandidates.length - 1) {
-            // 限流时稍等再换模型，避免连环触发 429
-            await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+        return { parsed: result, err: err };
+    }
+    // 先 auto 省额度；置信度 low 或匹配不到候选时，用 high 重试一次看清结构
+    let attempt = await tryModels('auto');
+    let parsed = attempt.parsed;
+    let candidates = parsed ? matchEquipment(parsed, 5) : [];
+    const needRetry = !parsed || parsed.confidence === 'low' || candidates.length === 0;
+    if (needRetry) {
+        try {
+            const retry = await tryModels('high');
+            if (retry.parsed) {
+                const retryCandidates = matchEquipment(retry.parsed, 5);
+                if (!parsed || retryCandidates.length > 0 || candidates.length === 0) {
+                    parsed = retry.parsed;
+                    candidates = retryCandidates;
+                }
+            } else if (!parsed) {
+                attempt = retry;
+            }
+        } catch (retryErr) {
+            if (!parsed) throw retryErr;
+            // 已有 auto 结果时 high 重试失败（多为限流）不丢弃原结果
         }
     }
-    if (!parsed) throw lastErr;
-    const candidates = matchEquipment(parsed, 5);
+    if (!parsed) throw attempt.err;
     return {
         label: String(parsed.label || parsed.action || '').slice(0, 60),
         brand: String(parsed.brand || '').slice(0, 30),
