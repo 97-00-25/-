@@ -649,7 +649,7 @@ Page({
         });
         const pickedCardio = [];
         const strengthExercises = [];
-        names.forEach(function (name) {
+        names.forEach((name) => {
             const eq = findEquipment(name);
             if (eq && eq.strength) {
                 const saved = setsByName[name] || [];

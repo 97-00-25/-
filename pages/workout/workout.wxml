@@ -114,7 +114,7 @@
                     <text wx:if="{{item.volume_text}}" class="workout-volume">{{item.volume_text}}</text>
                 </view>
                 <view class="row-actions">
-                    <text class="edit-btn">编辑 ›</text>
+                    <text class="edit-btn" data-id="{{item.id}}" catchtap="onEditWorkout">编辑 ›</text>
                     <text class="delete-btn" data-id="{{item.id}}" catchtap="onDeleteWorkout">删除</text>
                 </view>
             </view>

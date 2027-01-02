@@ -9,7 +9,8 @@ const SYSTEM_PROMPT = '你是健身房器械识别助手。根据照片判断画
 const GYM_BRANDS = ['precor', '必确', 'glutebuilder', 'vitality', 'matrix', '乔山', '瑞利达', 'afterwork', 'life fitness', 'technogym'];
 
 // 闭集选择：把器械库规范名称给模型选，避免自由发挥出库里没有的名字导致匹配不上
-const EQUIPMENT_NAMES = EQUIPMENT.map(function (item) { return item.name; }).join('、');
+// 动作变式（action）不是器械外观，不进闭集，既防误选也控制 prompt 长度
+const EQUIPMENT_NAMES = EQUIPMENT.filter(function (item) { return !item.action; }).map(function (item) { return item.name; }).join('、');
 
 // 外观特征 → 器械名关键词兜底（模型只给出泛称时靠 features 补候选）
 const FEATURE_RULES = [
